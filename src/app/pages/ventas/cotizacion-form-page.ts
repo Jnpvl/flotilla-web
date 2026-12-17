@@ -120,6 +120,8 @@ export class CotizacionFormPage implements OnInit {
   });
   readonly notas = computed(() => cotizacionNotas(this.validaHasta()));
   readonly totales = computed(() => calcTotales(this.lineas()));
+  /** Tiempo de entrega de la cotización; aplica a las partidas con existencia. */
+  readonly tiempoEntregaGeneral = computed(() => (this.formValue().tiempoEntrega ?? '').trim());
   readonly moneda = computed(() => this.formValue().moneda || 'MXN');
   readonly monedaOptions = computed(() => {
     const current = this.moneda();

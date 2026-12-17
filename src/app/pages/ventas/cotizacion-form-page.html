@@ -427,9 +427,9 @@
             </span>
             @if (faltante() > 0) {
               <span class="ml-2 font-medium text-red-700">
-                Solo hay {{ num(cantidadNueva() - faltante()) }} disponibles: esas se cotizan con
-                entrega inmediata y las {{ num(faltante()) }} restantes irán en otro renglón con el
-                tiempo de entrega que indiques.
+                Solo hay {{ num(cantidadNueva() - faltante()) }} disponibles: esas se cotizan con el
+                tiempo de entrega de la cotización y las {{ num(faltante()) }} restantes irán en
+                otro renglón con el tiempo de entrega que indiques.
               </span>
             }
             @if (productoSinPrecio()) {
@@ -500,7 +500,7 @@
                         [ngModel]="linea.tiempoEntrega"
                         [ngModelOptions]="{ standalone: true }"
                         (ngModelChange)="updateTiempoEntrega(i, $event)"
-                        placeholder="Inmediata"
+                        [placeholder]="tiempoEntregaGeneral() || 'Según la cotización'"
                         aria-label="Tiempo de entrega de la partida"
                       />
                     </td>
