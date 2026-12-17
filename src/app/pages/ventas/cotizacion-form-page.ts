@@ -33,6 +33,7 @@ import {
   round2,
   tasaDesdeCatalogo,
 } from '../../utils/cotizacion';
+import { httpErrorMessage } from '../../utils/http-error-message';
 import { formatWallClockDay, todayLocalDay } from '../../utils/local-datetime';
 
 type ClienteSeleccionado = {
@@ -412,9 +413,6 @@ export class CotizacionFormPage implements OnInit {
       vigenciaDias: Math.floor(Number(value.vigenciaDias)),
       cliente: {
         codigo: cliente.codigo,
-        razonSocial: cliente.razonSocial,
-        rfc: cliente.rfc,
-        clasificacion: cliente.clasificacion,
         direccion: value.direccion.trim(),
         telefono: value.telefono.trim(),
         correo: value.correo.trim(),
@@ -428,7 +426,6 @@ export class CotizacionFormPage implements OnInit {
       moneda: value.moneda,
       condicionesPago: value.condicionesPago.trim(),
       tiempoEntrega: value.tiempoEntrega.trim(),
-      elaboro: this.elaboro(),
       observaciones: value.observaciones.trim(),
       lineas: this.lineas(),
     };
@@ -465,6 +462,6 @@ export class CotizacionFormPage implements OnInit {
   }
 
   private errorMessage(err: unknown, fallback = 'Ocurrió un error'): string {
-    return err instanceof Error ? err.message : fallback;
+    return httpErrorMessage(err, fallback);
   }
 }

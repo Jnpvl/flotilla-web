@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AlertService } from '../../services/alert.service';
 import { type Cotizacion, CotizacionService } from '../../services/cotizacion.service';
+import { httpErrorMessage } from '../../utils/http-error-message';
 import { CotizacionDocumento } from './cotizacion-documento';
 
 @Component({
@@ -33,7 +34,7 @@ export class CotizacionImprimirPage implements OnInit {
         this.loading.set(false);
         void this.alerts.error(
           'No se pudo abrir',
-          err instanceof Error ? err.message : 'Cotización no encontrada',
+          httpErrorMessage(err, 'Cotización no encontrada'),
         );
         void this.router.navigateByUrl('/ventas/cotizaciones');
       },

@@ -3,8 +3,10 @@ import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
-import { type Cotizacion, CotizacionService } from '../../services/cotizacion.service';
+import { type CotizacionListItem, CotizacionService } from '../../services/cotizacion.service';
+import { type Usuario, UsuarioService } from '../../services/usuario.service';
 import { formatMoney, isVencida } from '../../utils/cotizacion';
+import { httpErrorMessage } from '../../utils/http-error-message';
 import { formatWallClockDay, todayLocalDay } from '../../utils/local-datetime';
 
 type FiltroVigencia = '' | 'vigente' | 'vencida';
@@ -16,11 +18,16 @@ type FiltroVigencia = '' | 'vigente' | 'vencida';
 })
 export class CotizacionesPage implements OnInit {
   private readonly api = inject(CotizacionService);
+  private readonly usuarios = inject(UsuarioService);
   private readonly alerts = inject(AlertService);
   private readonly auth = inject(AuthService);
 
-  readonly cotizaciones = signal<Cotizacion[]>([]);
+  readonly cotizaciones = signal<CotizacionListItem[]>([]);
+  readonly vendedores = signal<Usuario[]>([]);
   readonly loading = signal(true);
+  readonly page = signal(1);
+  readonly totalPages = signal(1);
+  readonly total = signal(0);
   readonly searchQ = signal('');
   readonly filterVendedorId = signal<number | null>(null);
   readonly filterVigencia = signal<FiltroVigencia>('');
@@ -28,49 +35,44 @@ export class CotizacionesPage implements OnInit {
   readonly isAdmin = computed(() => this.auth.user()?.rol === 'admin');
   readonly isVendedor = computed(() => this.auth.user()?.rol === 'vendedor');
 
-  /** Vendedores que aparecen en el listado (filtro solo para admin). */
-  readonly vendedores = computed(() => {
-    const byId = new Map<number, string>();
-    for (const c of this.cotizaciones()) byId.set(c.vendedorId, c.vendedorNombre);
-    return [...byId.entries()]
-      .map(([id, nombre]) => ({ id, nombre }))
-      .sort((a, b) => a.nombre.localeCompare(b.nombre));
-  });
-
-  readonly filtradas = computed(() => {
-    const vendedorId = this.filterVendedorId();
-    const vigencia = this.filterVigencia();
-    const today = todayLocalDay();
-    return this.cotizaciones().filter((c) => {
-      if (vendedorId != null && c.vendedorId !== vendedorId) return false;
-      if (vigencia === 'vencida') return isVencida(c.validaHasta, today);
-      if (vigencia === 'vigente') return !isVencida(c.validaHasta, today);
-      return true;
-    });
-  });
-
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
   ngOnInit(): void {
+    if (this.isAdmin()) {
+      this.usuarios.list().subscribe({
+        next: (list) =>
+          this.vendedores.set(
+            list
+              .filter((u) => u.rol === 'vendedor')
+              .sort((a, b) => a.nombre.localeCompare(b.nombre)),
+          ),
+        error: () => this.vendedores.set([]),
+      });
+    }
     this.load();
   }
 
   load(): void {
     this.loading.set(true);
-    const user = this.auth.user();
+    const vendedorId = this.filterVendedorId();
+    const vigencia = this.filterVigencia();
     this.api
       .list({
+        page: this.page(),
         q: this.searchQ(),
-        ...(user?.rol === 'vendedor' ? { vendedorId: user.id } : {}),
+        ...(vendedorId != null ? { vendedorId } : {}),
+        ...(vigencia ? { vigencia } : {}),
       })
       .subscribe({
-        next: (items) => {
-          this.cotizaciones.set(items);
+        next: (result) => {
+          this.cotizaciones.set(result.items);
+          this.total.set(result.total);
+          this.totalPages.set(result.totalPages);
           this.loading.set(false);
         },
         error: (err: unknown) => {
           this.loading.set(false);
-          void this.alerts.error('Error', this.errorMessage(err));
+          void this.alerts.error('Error', httpErrorMessage(err));
         },
       });
   }
@@ -78,18 +80,32 @@ export class CotizacionesPage implements OnInit {
   onSearchInput(value: string): void {
     this.searchQ.set(value);
     if (this.searchTimer) clearTimeout(this.searchTimer);
-    this.searchTimer = setTimeout(() => this.load(), 300);
+    this.searchTimer = setTimeout(() => this.resetAndLoad(), 300);
   }
 
   onFilterVendedor(value: number | null): void {
     this.filterVendedorId.set(value);
+    this.resetAndLoad();
   }
 
   onFilterVigencia(value: FiltroVigencia): void {
     this.filterVigencia.set(value);
+    this.resetAndLoad();
   }
 
-  async askRemove(cotizacion: Cotizacion): Promise<void> {
+  prevPage(): void {
+    if (this.page() <= 1) return;
+    this.page.update((p) => p - 1);
+    this.load();
+  }
+
+  nextPage(): void {
+    if (this.page() >= this.totalPages()) return;
+    this.page.update((p) => p + 1);
+    this.load();
+  }
+
+  async askRemove(cotizacion: CotizacionListItem): Promise<void> {
     const confirmed = await this.alerts.confirm(
       '¿Eliminar cotización?',
       `Se eliminará ${cotizacion.folio} de ${cotizacion.cliente.razonSocial}.`,
@@ -98,19 +114,22 @@ export class CotizacionesPage implements OnInit {
     this.api.remove(cotizacion.id).subscribe({
       next: async () => {
         await this.alerts.success('Cotización eliminada');
+        if (this.cotizaciones().length === 1 && this.page() > 1) {
+          this.page.update((p) => p - 1);
+        }
         this.load();
       },
       error: (err: unknown) => {
-        void this.alerts.error('No se pudo eliminar', this.errorMessage(err));
+        void this.alerts.error('No se pudo eliminar', httpErrorMessage(err));
       },
     });
   }
 
-  vencida(cotizacion: Cotizacion): boolean {
+  vencida(cotizacion: CotizacionListItem): boolean {
     return isVencida(cotizacion.validaHasta, todayLocalDay());
   }
 
-  money(cotizacion: Cotizacion): string {
+  money(cotizacion: CotizacionListItem): string {
     return formatMoney(cotizacion.total, cotizacion.moneda);
   }
 
@@ -118,7 +137,8 @@ export class CotizacionesPage implements OnInit {
     return formatWallClockDay(value);
   }
 
-  private errorMessage(err: unknown): string {
-    return err instanceof Error ? err.message : 'Ocurrió un error';
+  private resetAndLoad(): void {
+    this.page.set(1);
+    this.load();
   }
 }
