@@ -603,8 +603,27 @@ export class PedidosComercialesPage implements OnInit {
     this.openWhatsApp(text);
   }
 
+  /** Pedido sin líneas: todo lo pedido quedó en backorder. */
+  esSoloBackorder(pedido: PedidoComercial): boolean {
+    return (
+      this.lineasDe(pedido).length === 0 && (pedido.backorders?.length ?? 0) > 0
+    );
+  }
+
+  resumenProductos(pedido: PedidoComercial): string {
+    if (this.esSoloBackorder(pedido)) {
+      const n = pedido.backorders.length;
+      return n === 1
+        ? 'Todo en backorder (1 producto)'
+        : `Todo en backorder (${n} productos)`;
+    }
+    const n = this.lineasDe(pedido).length;
+    return n === 1 ? '1 producto' : `${n} productos`;
+  }
+
   /** Facturista no edita el pedido; vendedor sí puede en prefactura. */
   canEdit(pedido: PedidoComercial): boolean {
+    if (this.esSoloBackorder(pedido)) return false;
     if (this.isFacturista()) return false;
     if (pedido.estatus === 'facturado') return false;
     if (this.isVendedor()) {
@@ -619,6 +638,7 @@ export class PedidosComercialesPage implements OnInit {
   }
 
   canSendPrefactura(pedido: PedidoComercial): boolean {
+    if (this.esSoloBackorder(pedido)) return false;
     return (
       this.canFacturarOps() &&
       (pedido.estatus === 'borrador' || pedido.estatus === 'capturado')
@@ -630,6 +650,7 @@ export class PedidosComercialesPage implements OnInit {
   }
 
   canDelete(pedido: PedidoComercial): boolean {
+    if (this.esSoloBackorder(pedido)) return false;
     if (this.isFacturista()) return false;
     if (pedido.estatus === 'facturado') return false;
     if (this.isVendedor()) {

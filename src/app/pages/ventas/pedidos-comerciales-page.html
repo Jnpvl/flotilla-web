@@ -145,8 +145,9 @@
                     <span class="font-mono text-brand-700">{{ pedido.clienteCodigo }}</span>
                     <span class="mx-1">·</span>
                   }
-                  {{ lineasDe(pedido).length }}
-                  {{ lineasDe(pedido).length === 1 ? 'producto' : 'productos' }}
+                  <span [class.text-red-700]="esSoloBackorder(pedido)" [class.font-medium]="esSoloBackorder(pedido)">
+                    {{ resumenProductos(pedido) }}
+                  </span>
                   @if (pedido.requiereRevision) {
                     <span class="ml-1 font-semibold text-violet-700">
                       · modificado por vendedor — revisar
@@ -229,7 +230,43 @@
               <tr class="border-b border-gray-100 bg-gray-50/80">
                 <td [attr.colspan]="isVendedor() ? 5 : 6" class="px-4 py-3">
                   @if (lineasDe(pedido).length === 0) {
-                    <p class="m-0 text-sm text-gray-500">Sin productos en este pedido.</p>
+                    @if (pedido.backorders.length > 0) {
+                      <p class="m-0 mb-2 text-sm font-medium text-red-700">
+                        Este pedido quedó solo en backorder (sin piezas para facturar).
+                      </p>
+                      <div class="overflow-x-auto">
+                        <table class="w-full min-w-[480px] border-collapse text-sm">
+                          <thead>
+                            <tr
+                              class="border-b border-red-100 text-left text-xs uppercase tracking-wide text-red-700/80"
+                            >
+                              <th class="pb-2 pr-3 font-semibold">Código</th>
+                              <th class="pb-2 pr-3 font-semibold">Producto</th>
+                              <th class="pb-2 pr-3 text-right font-semibold">Pedidas</th>
+                              <th class="pb-2 pr-3 text-right font-semibold">Había</th>
+                              <th class="pb-2 text-right font-semibold">Negadas</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (b of pedido.backorders; track b.codigo) {
+                              <tr class="border-b border-red-50">
+                                <td class="py-2 pr-3 font-mono text-xs font-semibold text-brand-700">
+                                  {{ b.codigo }}
+                                </td>
+                                <td class="py-2 pr-3 text-gray-800">{{ b.nombre }}</td>
+                                <td class="py-2 pr-3 text-right tabular-nums">{{ b.cantidadSolicitada }}</td>
+                                <td class="py-2 pr-3 text-right tabular-nums">{{ b.existencia }}</td>
+                                <td class="py-2 text-right font-semibold tabular-nums text-red-700">
+                                  {{ b.cantidadNegada }}
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    } @else {
+                      <p class="m-0 text-sm text-gray-500">Sin productos en este pedido.</p>
+                    }
                   } @else {
                     <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                       @if (canEditSurtido(pedido)) {

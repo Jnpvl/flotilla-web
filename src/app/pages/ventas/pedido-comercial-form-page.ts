@@ -188,6 +188,14 @@ export class PedidoComercialFormPage implements OnInit {
         }
         this.lineas.set(lineas);
         this.backorders.set(pedido.backorders ?? []);
+        if (lineas.length === 0 && (pedido.backorders?.length ?? 0) > 0) {
+          void this.alerts.info(
+            'Solo backorder',
+            'Este pedido quedó sin productos para facturar; los negados se conservan en backorder y no se puede editar.',
+          );
+          void this.router.navigateByUrl('/ventas/pedidos');
+          return;
+        }
         this.cargarExistencias(lineas.map((l) => l.codigo));
         this.loading.set(false);
       },
