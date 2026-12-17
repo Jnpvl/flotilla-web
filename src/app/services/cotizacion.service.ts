@@ -1,5 +1,5 @@
 import { Injectable, inject } from '@angular/core';
-import { Observable } from 'rxjs';
+import { Observable, firstValueFrom } from 'rxjs';
 import type { CotizacionLinea } from '../utils/cotizacion';
 import { ApiClient } from './api-client';
 
@@ -108,5 +108,16 @@ export class CotizacionService {
 
   update(id: number, input: CotizacionInput): Observable<Cotizacion> {
     return this.api.put<Cotizacion>(`/cotizaciones/${id}`, input);
+  }
+
+  /** Descarga el PDF generado en el API (mismo documento que mobile). */
+  async downloadPdf(id: number, folio: string): Promise<void> {
+    const blob = await firstValueFrom(this.api.getBlob(`/cotizaciones/${id}/pdf`));
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${folio || `cotizacion-${id}`}.pdf`;
+    a.click();
+    URL.revokeObjectURL(url);
   }
 }

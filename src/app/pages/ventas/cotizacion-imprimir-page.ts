@@ -2,7 +2,6 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { AlertService } from '../../services/alert.service';
 import { type Cotizacion, CotizacionService } from '../../services/cotizacion.service';
-import { descargarCotizacionPdf } from '../../utils/cotizacion-pdf';
 import { httpErrorMessage } from '../../utils/http-error-message';
 import { CotizacionDocumento } from './cotizacion-documento';
 
@@ -46,9 +45,12 @@ export class CotizacionImprimirPage implements OnInit {
   async descargarPdf(cotizacion: Cotizacion): Promise<void> {
     this.descargando.set(true);
     try {
-      await descargarCotizacionPdf(cotizacion);
-    } catch {
-      void this.alerts.error('No se pudo generar el PDF', 'Intenta de nuevo o usa Imprimir.');
+      await this.api.downloadPdf(cotizacion.id, cotizacion.folio);
+    } catch (err: unknown) {
+      void this.alerts.error(
+        'No se pudo descargar el PDF',
+        httpErrorMessage(err, 'Intenta de nuevo o usa Imprimir.'),
+      );
     } finally {
       this.descargando.set(false);
     }
