@@ -5,6 +5,8 @@ export type CotizacionLinea = {
   descripcion: string;
   unidad: string;
   cantidad: number;
+  /** Texto libre cuando no hay existencia ("3 semanas"); vacío = entrega inmediata. */
+  tiempoEntrega: string;
   /** Precio unitario capturado en la cotización (editable). */
   precioUnitario: number;
   tasaIva: TasaIva;

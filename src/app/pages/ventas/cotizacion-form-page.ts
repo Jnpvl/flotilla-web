@@ -82,6 +82,7 @@ export class CotizacionFormPage implements OnInit {
   readonly cantidadNueva = signal(1);
   readonly precioNuevo = signal<number | null>(null);
   readonly tasaNueva = signal<TasaIva>(16);
+  readonly tiempoEntregaNuevo = signal('');
 
   readonly lineas = signal<CotizacionLinea[]>([]);
 
@@ -128,6 +129,20 @@ export class CotizacionFormPage implements OnInit {
   readonly pageTitle = computed(() => {
     const editing = this.editing();
     return editing ? `Cotización ${editing.folio}` : 'Nueva cotización';
+  });
+  /** Existencia aún sin comprometer en esta cotización; null si no controla existencias. */
+  readonly disponible = computed(() => {
+    const producto = this.productoSeleccionado();
+    if (!producto || producto.existencia == null) return null;
+    const comprometido = this.lineas()
+      .filter((l) => l.codigo === producto.codigo && !l.tiempoEntrega.trim())
+      .reduce((sum, l) => sum + l.cantidad, 0);
+    return Math.max(0, producto.existencia - comprometido);
+  });
+  readonly faltante = computed(() => {
+    const disponible = this.disponible();
+    if (disponible == null) return 0;
+    return Math.max(0, Math.floor(Number(this.cantidadNueva()) || 0) - disponible);
   });
   readonly productoSinPrecio = computed(() => {
     const producto = this.productoSeleccionado();
@@ -295,6 +310,7 @@ export class CotizacionFormPage implements OnInit {
       const tasa = tasaDesdeCatalogo(detalle.tasaIva);
       this.productoSeleccionado.set(detalle);
       this.precioNuevo.set(detalle.precio);
+      this.tiempoEntregaNuevo.set('');
       this.tasaNueva.set(tasa.tasa);
       this.productoAviso.set(
         tasa.soportada
@@ -318,26 +334,27 @@ export class CotizacionFormPage implements OnInit {
     }
     const precio = round2(precioRaw);
 
-    const existing = this.lineas().find(
-      (l) => l.codigo.toLowerCase() === producto.codigo.toLowerCase(),
-    );
-    if (existing) {
-      this.lineas.update((list) =>
-        list.map((l) => (l === existing ? { ...l, cantidad: l.cantidad + cantidad } : l)),
+    const disponible = this.disponible();
+    const inmediata = disponible == null ? cantidad : Math.min(cantidad, disponible);
+    const pendiente = cantidad - inmediata;
+    const tiempoEntrega = this.tiempoEntregaNuevo().trim();
+    if (pendiente > 0 && !tiempoEntrega) {
+      void this.alerts.error(
+        'Tiempo de entrega',
+        `Solo hay ${this.num(inmediata)} en existencia. Indica en cuánto tiempo tendrás las ${this.num(pendiente)} restantes.`,
       );
-    } else {
-      this.lineas.update((list) => [
-        ...list,
-        {
-          codigo: producto.codigo,
-          descripcion: producto.nombre,
-          unidad: producto.unidad,
-          cantidad,
-          precioUnitario: precio,
-          tasaIva: this.tasaNueva(),
-        },
-      ]);
+      return;
     }
+
+    const base = {
+      codigo: producto.codigo,
+      descripcion: producto.nombre,
+      unidad: producto.unidad,
+      precioUnitario: precio,
+      tasaIva: this.tasaNueva(),
+    };
+    if (inmediata > 0) this.pushLinea({ ...base, cantidad: inmediata, tiempoEntrega: '' });
+    if (pendiente > 0) this.pushLinea({ ...base, cantidad: pendiente, tiempoEntrega });
 
     this.productoSeleccionado.set(null);
     this.productoAviso.set(null);
@@ -345,6 +362,11 @@ export class CotizacionFormPage implements OnInit {
     this.cantidadNueva.set(1);
     this.precioNuevo.set(null);
     this.tasaNueva.set(16);
+    this.tiempoEntregaNuevo.set('');
+  }
+
+  updateTiempoEntrega(index: number, value: string): void {
+    this.patchLinea(index, { tiempoEntrega: String(value ?? '').slice(0, 120) });
   }
 
   updateCantidad(index: number, value: number | string): void {
@@ -449,6 +471,20 @@ export class CotizacionFormPage implements OnInit {
         void this.alerts.error('No se pudo guardar', this.errorMessage(err));
       },
     });
+  }
+
+  /** Suma a la partida del mismo producto y mismo tiempo de entrega, o agrega una nueva. */
+  private pushLinea(nueva: CotizacionLinea): void {
+    const clave = (l: CotizacionLinea) =>
+      `${l.codigo.toLowerCase()}|${l.tiempoEntrega.trim().toLowerCase()}`;
+    const existing = this.lineas().find((l) => clave(l) === clave(nueva));
+    if (existing) {
+      this.lineas.update((list) =>
+        list.map((l) => (l === existing ? { ...l, cantidad: l.cantidad + nueva.cantidad } : l)),
+      );
+    } else {
+      this.lineas.update((list) => [...list, nueva]);
+    }
   }
 
   private patchLinea(index: number, patch: Partial<CotizacionLinea>): void {

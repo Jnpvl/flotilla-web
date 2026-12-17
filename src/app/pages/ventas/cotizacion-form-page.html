@@ -71,12 +71,6 @@
             Cotizó: <span class="font-medium text-gray-900">{{ e.vendedorNombre || '—' }}</span>
           </p>
         }
-        @if (!editing()) {
-          <p class="m-0 mt-3 text-xs text-gray-500">
-            El folio definitivo (COT-AAAA-NNNN, consecutivo global que reinicia cada año) se asigna
-            al guardar.
-          </p>
-        }
       </div>
 
       <div
@@ -322,10 +316,19 @@
               lista 1).
             }
           </p>
+          <p
+            class="m-0 mt-2 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700"
+            role="alert"
+          >
+            <span aria-hidden="true">⚠</span>
+            <span>
+              Revisa en cada producto si lleva IVA o no (16% o 0%) antes de guardar la cotización.
+            </span>
+          </p>
         </div>
 
         <div
-          class="relative mb-2 grid gap-2 sm:grid-cols-[1fr_88px_120px_96px_auto]"
+          class="relative mb-2 grid gap-2 sm:grid-cols-[1fr_88px_minmax(150px,200px)_120px_96px_auto]"
           (click)="$event.stopPropagation()"
         >
           <input
@@ -347,6 +350,17 @@
             (ngModelChange)="cantidadNueva.set(+$event || 1)"
             aria-label="Cantidad"
             placeholder="Cant."
+          />
+          <input
+            type="text"
+            maxlength="120"
+            class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 text-sm outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20 disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-400"
+            [ngModel]="tiempoEntregaNuevo()"
+            [ngModelOptions]="{ standalone: true }"
+            (ngModelChange)="tiempoEntregaNuevo.set($event)"
+            [disabled]="faltante() === 0"
+            aria-label="Tiempo de entrega"
+            [placeholder]="faltante() > 0 ? 'Tiempo de entrega' : 'Hay existencia'"
           />
           <input
             type="number"
@@ -380,7 +394,7 @@
           </button>
           @if (showProductoSuggestions() && productoSuggestions().length > 0) {
             <ul
-              class="absolute top-full z-20 m-0 mt-1 max-h-64 w-full list-none overflow-y-auto rounded-md border border-gray-200 bg-white p-0 shadow-lg sm:col-span-5"
+              class="absolute top-full z-20 m-0 mt-1 max-h-64 w-full list-none overflow-y-auto rounded-md border border-gray-200 bg-white p-0 shadow-lg sm:col-span-6"
             >
               @for (p of productoSuggestions(); track p.codigo) {
                 <li>
@@ -404,6 +418,20 @@
             <span class="text-gray-600">
               {{ p.unidad || 'Sin unidad' }}
             </span>
+            <span class="ml-2 text-gray-600">
+              @if (p.existencia == null) {
+                · Existencia no controlada
+              } @else {
+                · Existencia: <strong>{{ num(p.existencia) }}</strong>
+              }
+            </span>
+            @if (faltante() > 0) {
+              <span class="ml-2 font-medium text-red-700">
+                Solo hay {{ num(cantidadNueva() - faltante()) }} disponibles: esas se cotizan con
+                entrega inmediata y las {{ num(faltante()) }} restantes irán en otro renglón con el
+                tiempo de entrega que indiques.
+              </span>
+            }
             @if (productoSinPrecio()) {
               <span class="ml-2 text-amber-700"
                 >Sin precio en la lista del cliente: captúralo.</span
@@ -423,7 +451,7 @@
           </p>
         } @else {
           <div class="overflow-x-auto">
-            <table class="w-full min-w-[760px] border-collapse text-sm">
+            <table class="w-full min-w-[900px] border-collapse text-sm">
               <thead>
                 <tr
                   class="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500"
@@ -433,6 +461,7 @@
                   <th class="pb-2 pr-3 font-semibold">Descripción</th>
                   <th class="pb-2 pr-3 font-semibold">Unidad</th>
                   <th class="pb-2 pr-3 font-semibold">Cantidad</th>
+                  <th class="pb-2 pr-3 font-semibold">Entrega</th>
                   <th class="pb-2 pr-3 font-semibold">Precio unit.</th>
                   <th class="pb-2 pr-3 font-semibold">IVA</th>
                   <th class="pb-2 pr-3 text-right font-semibold">Importe</th>
@@ -461,6 +490,18 @@
                         [ngModelOptions]="{ standalone: true }"
                         (ngModelChange)="updateCantidad(i, $event)"
                         aria-label="Cantidad"
+                      />
+                    </td>
+                    <td class="py-2.5 pr-3 align-middle">
+                      <input
+                        type="text"
+                        maxlength="120"
+                        class="w-36 rounded border border-gray-200 px-2 py-1.5 text-sm"
+                        [ngModel]="linea.tiempoEntrega"
+                        [ngModelOptions]="{ standalone: true }"
+                        (ngModelChange)="updateTiempoEntrega(i, $event)"
+                        placeholder="Inmediata"
+                        aria-label="Tiempo de entrega de la partida"
                       />
                     </td>
                     <td class="py-2.5 pr-3 align-middle">

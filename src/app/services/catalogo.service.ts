@@ -62,6 +62,8 @@ export type CatalogProductoDetalle = {
    */
   precio: number | null;
   listaPrecio: number;
+  /** Existencia en almacenes vendibles; null si el producto no controla existencias. */
+  existencia: number | null;
 };
 
 export type FacturaPartida = {
