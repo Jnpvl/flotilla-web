@@ -38,6 +38,7 @@ export function cotizacionNotas(validaHasta: string): string[] {
     'Los productos con tasa 0% de IVA se indican en la columna IVA; el resto causa IVA al 16%.',
     'Para facturación se requiere constancia de situación fiscal, uso de CFDI y forma de pago.',
     'Cambios o devoluciones únicamente en empaque original y dentro de los 5 días posteriores a la entrega.',
+    'Existencias al día de la cotización.',
   ];
 }
 
