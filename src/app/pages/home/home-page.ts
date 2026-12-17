@@ -5,6 +5,7 @@ import { forkJoin } from 'rxjs';
 import { AlertService } from '../../services/alert.service';
 import {
   type Asistencia,
+  type AsistenciaEstatus,
   AsistenciaService,
 } from '../../services/asistencia.service';
 import { AuthService } from '../../services/auth.service';
@@ -29,15 +30,22 @@ export type AsistenciaHoyFila = {
   nombre: string;
   rol: RolUsuario;
   entradaAt: string | null;
-  estatus: string | null;
+  comidaInicioAt: string | null;
+  comidaFinAt: string | null;
+  salidaAt: string | null;
+  estatus: AsistenciaEstatus | null;
 };
 
 export type AsistenciaHoyResumen = {
   fecha: string;
   diaLaboral: boolean;
-  aTiempo: AsistenciaHoyFila[];
-  retardos: AsistenciaHoyFila[];
-  sinEntrada: AsistenciaHoyFila[];
+  filas: AsistenciaHoyFila[];
+  conteos: {
+    aTiempo: number;
+    retardos: number;
+    sinEntrada: number;
+    sinSalida: number;
+  };
 };
 
 const PAGE_SIZE = 20;
@@ -78,6 +86,20 @@ function pasaFiltro(item: BackorderResumenItem, filtro: BackorderFiltro): boolea
     case 'falta_cliente':
       return Boolean(item.disponibleAt) && !item.contactadoAt;
   }
+}
+
+function prioridadAsistencia(fila: AsistenciaHoyFila): number {
+  if (!fila.entradaAt) return 0;
+  if (fila.estatus === 'retardo') return 1;
+  if (fila.estatus === 'sin_salida' || (!fila.salidaAt && fila.entradaAt)) return 2;
+  if (fila.estatus === 'salida_temprana') return 3;
+  return 4;
+}
+
+function compararAsistencia(a: AsistenciaHoyFila, b: AsistenciaHoyFila): number {
+  const p = prioridadAsistencia(a) - prioridadAsistencia(b);
+  if (p !== 0) return p;
+  return a.nombre.localeCompare(b.nombre, 'es');
 }
 
 @Component({
@@ -156,42 +178,44 @@ export class HomePage implements OnInit {
         const byUser = new Map<number, Asistencia>();
         for (const r of registros) byUser.set(r.usuarioId, r);
 
-        const aTiempo: AsistenciaHoyFila[] = [];
-        const retardos: AsistenciaHoyFila[] = [];
-        const sinEntrada: AsistenciaHoyFila[] = [];
-
-        for (const u of usuarios) {
+        const filas: AsistenciaHoyFila[] = usuarios.map((u) => {
           const reg = byUser.get(u.id);
-          const fila: AsistenciaHoyFila = {
+          return {
             usuarioId: u.id,
             nombre: u.nombre,
             rol: u.rol,
             entradaAt: reg?.entradaAt ?? null,
+            comidaInicioAt: reg?.comidaInicioAt ?? null,
+            comidaFinAt: reg?.comidaFinAt ?? null,
+            salidaAt: reg?.salidaAt ?? null,
             estatus: reg?.estatus ?? null,
           };
-          if (!reg?.entradaAt) {
-            sinEntrada.push(fila);
-          } else if (reg.estatus === 'retardo') {
-            retardos.push(fila);
-          } else {
-            aTiempo.push(fila);
+        });
+        filas.sort(compararAsistencia);
+
+        let aTiempo = 0;
+        let retardos = 0;
+        let sinEntrada = 0;
+        let sinSalida = 0;
+        for (const f of filas) {
+          if (!f.entradaAt) {
+            sinEntrada += 1;
+            continue;
           }
+          if (f.estatus === 'retardo') retardos += 1;
+          else aTiempo += 1;
+          if (!f.salidaAt) sinSalida += 1;
         }
 
-        const orden = (a: AsistenciaHoyFila, b: AsistenciaHoyFila) =>
-          a.nombre.localeCompare(b.nombre, 'es');
-        aTiempo.sort(orden);
-        retardos.sort(orden);
-        sinEntrada.sort(orden);
-
         const dow = new Date(`${fecha}T12:00:00`).getDay();
-        const esFestivo = festivos.some((f) => f.fecha === fecha);
+        const esFestivo = festivos.some(
+          (f) => f.fecha === fecha || f.fecha.startsWith(`${fecha}`),
+        );
         this.asistenciaHoy.set({
           fecha,
           diaLaboral: config.diasLaborales.includes(dow) && !esFestivo,
-          aTiempo,
-          retardos,
-          sinEntrada,
+          filas,
+          conteos: { aTiempo, retardos, sinEntrada, sinSalida },
         });
         this.asistenciaLoading.set(false);
       },
@@ -204,6 +228,38 @@ export class HomePage implements OnInit {
 
   formatHora(value: string | null): string {
     return formatWallClockTime(value);
+  }
+
+  estatusLabel(estatus: AsistenciaEstatus | null, fila: AsistenciaHoyFila): string {
+    if (!fila.entradaAt) return 'Sin entrada';
+    switch (estatus) {
+      case 'a_tiempo':
+        return 'A tiempo';
+      case 'retardo':
+        return 'Retardo';
+      case 'sin_salida':
+        return 'Sin salida';
+      case 'salida_temprana':
+        return 'Salida temprana';
+      default:
+        return fila.salidaAt ? '—' : 'En jornada';
+    }
+  }
+
+  estatusClass(estatus: AsistenciaEstatus | null, fila: AsistenciaHoyFila): string {
+    if (!fila.entradaAt) return 'bg-red-50 text-red-800';
+    switch (estatus) {
+      case 'a_tiempo':
+        return 'bg-emerald-50 text-emerald-800';
+      case 'retardo':
+        return 'bg-amber-50 text-amber-900';
+      case 'sin_salida':
+        return 'bg-orange-50 text-orange-900';
+      case 'salida_temprana':
+        return 'bg-sky-50 text-sky-900';
+      default:
+        return fila.salidaAt ? 'bg-gray-100 text-gray-600' : 'bg-gray-100 text-gray-700';
+    }
   }
 
   loadFlotilla(): void {
@@ -292,5 +348,11 @@ export class HomePage implements OnInit {
 
   esMio(item: BackorderResumenItem): boolean {
     return this.auth.user()?.id === item.vendedorId;
+  }
+
+  estatusPedidoLabel(estatus: string): string {
+    if (estatus === 'cargado') return 'Cargado';
+    if (estatus === 'listo_para_entregar') return 'Listo';
+    return estatus;
   }
 }
