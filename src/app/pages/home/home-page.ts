@@ -3,6 +3,10 @@ import { Component, OnInit, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
 import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
+import {
+  type BackorderResumen,
+  PedidoComercialService,
+} from '../../services/pedido-comercial.service';
 import { type DashboardStats, RutaService } from '../../services/ruta.service';
 
 @Component({
@@ -13,13 +17,33 @@ import { type DashboardStats, RutaService } from '../../services/ruta.service';
 export class HomePage implements OnInit {
   readonly auth = inject(AuthService);
   private readonly rutasApi = inject(RutaService);
+  private readonly pedidosComerciales = inject(PedidoComercialService);
   private readonly alerts = inject(AlertService);
 
   readonly loading = signal(true);
   readonly stats = signal<DashboardStats | null>(null);
+  readonly backorder = signal<BackorderResumen | null>(null);
+  readonly backorderLoading = signal(true);
+  readonly backorderError = signal(false);
 
   ngOnInit(): void {
     this.load();
+    this.loadBackorder();
+  }
+
+  loadBackorder(): void {
+    this.backorderLoading.set(true);
+    this.backorderError.set(false);
+    this.pedidosComerciales.backordersResumen(30).subscribe({
+      next: (data) => {
+        this.backorder.set(data);
+        this.backorderLoading.set(false);
+      },
+      error: () => {
+        this.backorderError.set(true);
+        this.backorderLoading.set(false);
+      },
+    });
   }
 
   load(): void {

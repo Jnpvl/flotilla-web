@@ -9,6 +9,30 @@ export type PedidoComercialEstatus =
   | 'prefacturado'
   | 'facturado';
 
+export type PedidoComercialBackorder = {
+  codigo: string;
+  nombre: string;
+  cantidadSolicitada: number;
+  cantidadNegada: number;
+  /** Existencia que había al guardar el pedido. */
+  existencia: number;
+};
+
+export type BackorderResumenItem = {
+  codigo: string;
+  nombre: string;
+  cantidadNegada: number;
+  pedidos: number;
+  ultimoPedido: string;
+  existenciaActual: number | null;
+};
+
+export type BackorderResumen = {
+  dias: number;
+  desde: string;
+  items: BackorderResumenItem[];
+};
+
 export type PedidoComercial = {
   id: number;
   clienteNombre: string;
@@ -25,6 +49,7 @@ export type PedidoComercial = {
   facturadoAt: string | null;
   requiereRevision: boolean;
   modificadoEnPrefacturaAt: string | null;
+  backorders: PedidoComercialBackorder[];
 };
 
 export type PedidoComercialListResult = {
@@ -89,6 +114,12 @@ export class PedidoComercialService {
     payload: UpdatePedidoComercialPayload,
   ): Observable<PedidoComercial> {
     return this.api.put<PedidoComercial>(`/pedidos-comerciales/${id}`, payload);
+  }
+
+  backordersResumen(dias = 30): Observable<BackorderResumen> {
+    return this.api.get<BackorderResumen>('/pedidos-comerciales/backorders/resumen', {
+      params: { dias },
+    });
   }
 
   remove(id: number): Observable<void> {

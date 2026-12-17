@@ -172,6 +172,24 @@
           </div>
         }
 
+        @if (backorders().length > 0) {
+          <div
+            class="mb-3 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+            role="status"
+          >
+            <p class="m-0 font-semibold">Backorder registrado en el último guardado</p>
+            <ul class="m-0 mt-1 list-disc pl-5">
+              @for (b of backorders(); track b.codigo) {
+                <li>
+                  <span class="font-mono text-xs">{{ b.codigo }}</span> {{ b.nombre }}: se pidieron
+                  {{ b.cantidadSolicitada }}, había {{ b.existencia }}; negadas
+                  <strong>{{ b.cantidadNegada }}</strong>.
+                </li>
+              }
+            </ul>
+          </div>
+        }
+
         @if (lineas().length === 0) {
           <p class="m-0 rounded-md border border-dashed border-gray-200 px-4 py-8 text-center text-sm text-gray-500">
             Aún no hay productos en el pedido.
@@ -203,7 +221,18 @@
                     <td class="py-2.5 pr-3 align-middle font-mono text-xs font-semibold text-brand-700">
                       {{ linea.codigo }}
                     </td>
-                    <td class="py-2.5 pr-3 align-middle text-gray-800">{{ linea.nombre }}</td>
+                    <td class="py-2.5 pr-3 align-middle text-gray-800">
+                      {{ linea.nombre }}
+                      @if (existenciaTexto(linea); as texto) {
+                        <div class="mt-0.5 text-xs text-gray-500">{{ texto }}</div>
+                      }
+                      @if (faltante(linea) > 0) {
+                        <div class="mt-0.5 text-xs font-medium text-red-700">
+                          Solo hay {{ linea.cantidad - faltante(linea) }}: el pedido saldrá con esa
+                          cantidad y {{ faltante(linea) }} quedarán en backorder al guardar.
+                        </div>
+                      }
+                    </td>
                     <td class="py-2.5 pr-3 align-middle">
                       @if (!canEditSurtido()) {
                         <input
