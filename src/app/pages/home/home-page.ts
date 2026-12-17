@@ -14,16 +14,12 @@ const PAGE_SIZE = 20;
 const BACKORDER_DIAS = 365;
 
 /**
- * - todos: todo el historial
+ * Filtros de flujos faltantes (ciclos terminados solo en "todos"):
+ * - todos: histórico completo
  * - disponibles: ya alcanza y aún no avisamos al vendedor
- * - vendedor_notificado: ya le avisamos al vendedor (con o sin su confirmación)
- * - falta_cliente: ya le avisamos; falta que el vendedor confirme al cliente
+ * - falta_cliente: ya le avisamos al vendedor; falta que confirme al cliente
  */
-export type BackorderFiltro =
-  | 'todos'
-  | 'disponibles'
-  | 'vendedor_notificado'
-  | 'falta_cliente';
+export type BackorderFiltro = 'todos' | 'disponibles' | 'falta_cliente';
 
 function etapaSeguimiento(item: BackorderResumenItem): number {
   if (item.contactadoAt) return 2;
@@ -48,13 +44,9 @@ function pasaFiltro(item: BackorderResumenItem, filtro: BackorderFiltro): boolea
     case 'todos':
       return true;
     case 'disponibles':
-      // Hay mercancía para cubrir y todavía no se avisó al vendedor.
       return item.alcanza && !item.disponibleAt && !item.contactadoAt;
-    case 'vendedor_notificado':
-      // Ya cumplimos nosotros: el vendedor ya sabe que hay producto.
-      return Boolean(item.disponibleAt);
     case 'falta_cliente':
-      // Solo si ya se notificó al vendedor (implica que en su momento había disponibilidad).
+      // Solo pendientes reales: ya se notificó al vendedor y aún no confirma.
       return Boolean(item.disponibleAt) && !item.contactadoAt;
   }
 }
@@ -79,17 +71,14 @@ export class HomePage implements OnInit {
   readonly conteos = computed(() => {
     const items = this.backorder()?.items ?? [];
     let disponibles = 0;
-    let vendedorNotificado = 0;
     let faltaCliente = 0;
     for (const item of items) {
       if (pasaFiltro(item, 'disponibles')) disponibles += 1;
-      if (pasaFiltro(item, 'vendedor_notificado')) vendedorNotificado += 1;
       if (pasaFiltro(item, 'falta_cliente')) faltaCliente += 1;
     }
     return {
       todos: items.length,
       disponibles,
-      vendedor_notificado: vendedorNotificado,
       falta_cliente: faltaCliente,
     };
   });
