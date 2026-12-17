@@ -496,10 +496,10 @@
                       <input
                         type="text"
                         maxlength="120"
-                        class="w-36 rounded border border-gray-200 px-2 py-1.5 text-sm"
-                        [ngModel]="linea.tiempoEntrega"
-                        [ngModelOptions]="{ standalone: true }"
-                        (ngModelChange)="updateTiempoEntrega(i, $event)"
+                        class="w-40 rounded border border-gray-200 px-2 py-1.5 text-sm disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-500"
+                        [value]="linea.tiempoEntrega"
+                        [disabled]="!linea.tiempoEntrega"
+                        (change)="updateTiempoEntrega(i, $any($event.target).value)"
                         [placeholder]="tiempoEntregaGeneral() || 'Según la cotización'"
                         aria-label="Tiempo de entrega de la partida"
                       />
