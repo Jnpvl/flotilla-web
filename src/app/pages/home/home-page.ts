@@ -10,7 +10,7 @@ import {
 } from '../../services/pedido-comercial.service';
 import { formatWallClock } from '../../utils/local-datetime';
 
-const PAGE_SIZE = 15;
+const PAGE_SIZE = 20;
 
 /** 0 = falta avisar al vendedor, 1 = esperando que el vendedor confirme, 2 = ya confirmó. */
 function etapaSeguimiento(item: BackorderResumenItem): number {
