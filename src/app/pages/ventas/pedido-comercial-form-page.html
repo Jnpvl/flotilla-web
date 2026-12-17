@@ -228,8 +228,8 @@
                       }
                       @if (faltante(linea) > 0) {
                         <div class="mt-0.5 text-xs font-medium text-red-700">
-                          Solo hay {{ linea.cantidad - faltante(linea) }}: el pedido saldrá con esa
-                          cantidad y {{ faltante(linea) }} quedarán en backorder al guardar.
+                          Solo hay {{ linea.cantidad - faltante(linea) }} disponibles (ya hay pedidos que apartaron el resto).
+                          Al guardar saldrá con esa cantidad y {{ faltante(linea) }} quedarán en backorder.
                         </div>
                       }
                     </td>

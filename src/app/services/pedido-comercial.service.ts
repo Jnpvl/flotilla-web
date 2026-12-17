@@ -131,6 +131,20 @@ export class PedidoComercialService {
     return this.api.put<PedidoComercial>(`/pedidos-comerciales/${id}`, payload);
   }
 
+  existenciasDisponibles(
+    codigos: string[],
+    excluirPedidoId?: number | null,
+  ): Observable<
+    { codigo: string; existencia: number | null; apartado: number; disponible: number | null }[]
+  > {
+    return this.api.get('/pedidos-comerciales/existencias-disponibles', {
+      params: {
+        codigos: codigos.join(','),
+        ...(excluirPedidoId != null ? { excluirPedidoId } : {}),
+      },
+    });
+  }
+
   backordersResumen(dias = 30): Observable<BackorderResumen> {
     return this.api.get<BackorderResumen>('/pedidos-comerciales/backorders/resumen', {
       params: { dias },

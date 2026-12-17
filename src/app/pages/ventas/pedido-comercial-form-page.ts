@@ -56,7 +56,7 @@ export class PedidoComercialFormPage implements OnInit {
   readonly cantidadNueva = signal(1);
   readonly precioNuevo = signal<number | null>(null);
   readonly formEstatus = signal<PedidoComercialEstatus>('capturado');
-  /** Existencia (almacén 2) por código en minúsculas; null = el producto no controla existencias. */
+  /** Disponible (Contpaq almacén 2 menos apartado) por código; null = no controla existencias. */
   readonly existencias = signal<Record<string, number | null>>({});
   /** Backorder que quedó registrado la última vez que se guardó el pedido. */
   readonly backorders = signal<PedidoComercialBackorder[]>([]);
@@ -304,23 +304,45 @@ export class PedidoComercialFormPage implements OnInit {
   }
 
   private cargarExistencias(codigos: string[]): void {
-    const conocidos = this.existencias();
-    const pendientes = [...new Set(codigos)].filter((c) => !(c.toLowerCase() in conocidos));
-    for (const codigo of pendientes) {
-      this.catalogo.getProducto(codigo).subscribe((detalle) => {
-        this.existencias.update((actual) => ({
-          ...actual,
-          [codigo.toLowerCase()]: detalle?.existencia ?? null,
-        }));
-      });
-    }
+    const lista = [...new Set(codigos.map((c) => c.trim()).filter(Boolean))];
+    if (lista.length === 0) return;
+    const excluir = this.editingId();
+    this.api.existenciasDisponibles(lista, excluir).subscribe({
+      next: (rows) => {
+        this.existencias.update((actual) => {
+          const next = { ...actual };
+          for (const row of rows) {
+            next[row.codigo.toLowerCase()] = row.disponible;
+          }
+          // códigos pedidos que no vinieron: no controlan existencias
+          for (const codigo of lista) {
+            const key = codigo.toLowerCase();
+            if (!(key in next) && !rows.some((r) => r.codigo.toLowerCase() === key)) {
+              next[key] = null;
+            }
+          }
+          return next;
+        });
+      },
+      error: () => {
+        // Si falla el apartado, cae a Contpaq crudo para no bloquear la captura.
+        for (const codigo of lista) {
+          this.catalogo.getProducto(codigo).subscribe((detalle) => {
+            this.existencias.update((actual) => ({
+              ...actual,
+              [codigo.toLowerCase()]: detalle?.existencia ?? null,
+            }));
+          });
+        }
+      },
+    });
   }
 
   existenciaTexto(linea: LineaPedidoComercial): string | null {
     if (!this.validaExistencia()) return null;
     const existencia = this.existencias()[linea.codigo.toLowerCase()];
     if (existencia == null) return null;
-    return `Existencia: ${existencia}`;
+    return `Disponible: ${existencia}`;
   }
 
   /** Piezas de la línea que exceden la existencia y quedarían en backorder. */
