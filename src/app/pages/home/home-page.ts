@@ -125,6 +125,21 @@ export class HomePage implements OnInit {
   readonly page = signal(1);
   readonly pageSize = PAGE_SIZE;
   readonly filtro = signal<BackorderFiltro>('disponibles');
+  readonly openAsistencia = signal(true);
+  readonly openFlotilla = signal(true);
+  readonly openBackorder = signal(true);
+
+  toggleAsistencia(): void {
+    this.openAsistencia.update((v) => !v);
+  }
+
+  toggleFlotilla(): void {
+    this.openFlotilla.update((v) => !v);
+  }
+
+  toggleBackorder(): void {
+    this.openBackorder.update((v) => !v);
+  }
 
   readonly conteos = computed(() => {
     const items = this.backorder()?.items ?? [];
