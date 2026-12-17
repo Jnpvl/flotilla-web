@@ -32,8 +32,8 @@
           Productos negados (backorder)
         </h2>
         <p class="m-0 mt-1 text-xs text-gray-500">
-          Últimos 30 días. Tú marcas cuando ya hay producto; el vendedor confirma cuando avisó al
-          cliente.
+          Últimos 30 días. Primero lo pendiente de avisar, luego lo que espera al vendedor, y al
+          final lo ya confirmado.
         </p>
       </div>
       <button
@@ -57,6 +57,23 @@
           Sin productos negados en este periodo.
         </p>
       } @else {
+        @if (resumenEtapas(); as r) {
+          <div class="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs text-gray-600">
+            <span>
+              Pendientes de avisar:
+              <strong class="font-semibold text-gray-900">{{ r.pendientes }}</strong>
+            </span>
+            <span>
+              Esperando vendedor:
+              <strong class="font-semibold text-amber-800">{{ r.esperando }}</strong>
+            </span>
+            <span>
+              Confirmados:
+              <strong class="font-semibold text-emerald-800">{{ r.confirmados }}</strong>
+            </span>
+          </div>
+        }
+
         <div class="mt-3 overflow-x-auto">
           <table class="w-full min-w-[980px] border-collapse text-sm">
             <thead>
@@ -75,7 +92,7 @@
               </tr>
             </thead>
             <tbody>
-              @for (item of b.items; track item.pedidoId + item.codigo) {
+              @for (item of pageItems(); track item.id) {
                 <tr class="border-b border-gray-100">
                   <td class="py-2 pr-3 text-gray-800">{{ item.clienteNombre }}</td>
                   <td class="py-2 pr-3 font-mono text-xs font-semibold text-brand-700">
@@ -151,6 +168,32 @@
               }
             </tbody>
           </table>
+        </div>
+
+        <div
+          class="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-gray-100 pt-3 text-xs text-gray-600"
+        >
+          <span>
+            Página {{ page() }} de {{ totalPages() }} · {{ itemsOrdenados().length }} registros
+          </span>
+          <div class="flex gap-2">
+            <button
+              type="button"
+              class="rounded-md border border-gray-200 bg-white px-2.5 py-1.5 font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+              [disabled]="page() <= 1"
+              (click)="prevPage()"
+            >
+              Anterior
+            </button>
+            <button
+              type="button"
+              class="rounded-md border border-gray-200 bg-white px-2.5 py-1.5 font-medium text-gray-700 hover:bg-gray-50 disabled:cursor-not-allowed disabled:opacity-40"
+              [disabled]="page() >= totalPages()"
+              (click)="nextPage()"
+            >
+              Siguiente
+            </button>
+          </div>
         </div>
       }
     }
