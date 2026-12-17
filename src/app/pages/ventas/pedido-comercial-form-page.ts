@@ -9,6 +9,8 @@ import {
   CatalogoService,
 } from '../../services/catalogo.service';
 import {
+  type PedidoComercial,
+  type PedidoComercialBackorder,
   type PedidoComercialEstatus,
   PedidoComercialService,
 } from '../../services/pedido-comercial.service';
@@ -54,6 +56,14 @@ export class PedidoComercialFormPage implements OnInit {
   readonly cantidadNueva = signal(1);
   readonly precioNuevo = signal<number | null>(null);
   readonly formEstatus = signal<PedidoComercialEstatus>('capturado');
+  /** Disponible (Contpaq almacén 2 menos apartado) por código; null = no controla existencias. */
+  readonly existencias = signal<Record<string, number | null>>({});
+  /** Backorder que quedó registrado la última vez que se guardó el pedido. */
+  readonly backorders = signal<PedidoComercialBackorder[]>([]);
+  readonly validaExistencia = computed(() => {
+    const estatus = this.formEstatus();
+    return (estatus === 'borrador' || estatus === 'capturado') && !this.canEditSurtido();
+  });
 
   readonly isFacturista = computed(() => this.auth.user()?.rol === 'facturista');
   readonly isVendedor = computed(() => this.auth.user()?.rol === 'vendedor');
@@ -177,6 +187,16 @@ export class PedidoComercialFormPage implements OnInit {
           });
         }
         this.lineas.set(lineas);
+        this.backorders.set(pedido.backorders ?? []);
+        if (lineas.length === 0 && (pedido.backorders?.length ?? 0) > 0) {
+          void this.alerts.info(
+            'Solo backorder',
+            'Este pedido quedó sin productos para facturar; los negados se conservan en backorder y no se puede editar.',
+          );
+          void this.router.navigateByUrl('/ventas/pedidos');
+          return;
+        }
+        this.cargarExistencias(lineas.map((l) => l.codigo));
         this.loading.set(false);
       },
       error: (err: unknown) => {
@@ -282,12 +302,63 @@ export class PedidoComercialFormPage implements OnInit {
         },
       ]);
     }
+    this.cargarExistencias([producto.codigo]);
     this.productoQuery.set('');
     this.productoSeleccionado.set(null);
     this.productoSuggestions.set([]);
     this.showProductoSuggestions.set(false);
     this.cantidadNueva.set(1);
     this.precioNuevo.set(null);
+  }
+
+  private cargarExistencias(codigos: string[]): void {
+    const lista = [...new Set(codigos.map((c) => c.trim()).filter(Boolean))];
+    if (lista.length === 0) return;
+    const excluir = this.editingId();
+    this.api.existenciasDisponibles(lista, excluir).subscribe({
+      next: (rows) => {
+        this.existencias.update((actual) => {
+          const next = { ...actual };
+          for (const row of rows) {
+            next[row.codigo.toLowerCase()] = row.disponible;
+          }
+          // códigos pedidos que no vinieron: no controlan existencias
+          for (const codigo of lista) {
+            const key = codigo.toLowerCase();
+            if (!(key in next) && !rows.some((r) => r.codigo.toLowerCase() === key)) {
+              next[key] = null;
+            }
+          }
+          return next;
+        });
+      },
+      error: () => {
+        // Si falla el apartado, cae a Contpaq crudo para no bloquear la captura.
+        for (const codigo of lista) {
+          this.catalogo.getProducto(codigo).subscribe((detalle) => {
+            this.existencias.update((actual) => ({
+              ...actual,
+              [codigo.toLowerCase()]: detalle?.existencia ?? null,
+            }));
+          });
+        }
+      },
+    });
+  }
+
+  existenciaTexto(linea: LineaPedidoComercial): string | null {
+    if (!this.validaExistencia()) return null;
+    const existencia = this.existencias()[linea.codigo.toLowerCase()];
+    if (existencia == null) return null;
+    return `Disponible: ${existencia}`;
+  }
+
+  /** Piezas de la línea que exceden la existencia y quedarían en backorder. */
+  faltante(linea: LineaPedidoComercial): number {
+    if (!this.validaExistencia()) return 0;
+    const existencia = this.existencias()[linea.codigo.toLowerCase()];
+    if (existencia == null) return 0;
+    return Math.max(0, linea.cantidad - Math.max(0, existencia));
   }
 
   updateCantidad(codigo: string, cantidad: number): void {
@@ -392,9 +463,9 @@ export class PedidoComercialFormPage implements OnInit {
 
     if (editingId === null) {
       this.api.create(payload).subscribe({
-        next: async () => {
+        next: async (saved) => {
           this.saving.set(false);
-          await this.alerts.success('Pedido creado');
+          await this.avisarGuardado(saved, lineas, 'Pedido creado');
           void this.router.navigateByUrl('/ventas/pedidos');
         },
         error: (err: unknown) => {
@@ -406,7 +477,7 @@ export class PedidoComercialFormPage implements OnInit {
     }
 
     this.api.update(editingId, payload).subscribe({
-      next: async () => {
+      next: async (saved) => {
         this.saving.set(false);
         const enPrefactura =
           payload.estatus === 'prefacturado' ||
@@ -417,7 +488,7 @@ export class PedidoComercialFormPage implements OnInit {
             'Quedó marcado para que facturación lo revise (al refrescar verán el aviso).',
           );
         } else {
-          await this.alerts.success('Pedido actualizado');
+          await this.avisarGuardado(saved, lineas, 'Pedido actualizado');
         }
         void this.router.navigateByUrl('/ventas/pedidos');
       },
@@ -426,6 +497,44 @@ export class PedidoComercialFormPage implements OnInit {
         void this.alerts.error('No se pudo actualizar', this.errorMessage(err));
       },
     });
+  }
+
+  /** Informa al vendedor qué pasó con la existencia al guardar (backorder o más piezas). */
+  private async avisarGuardado(
+    saved: PedidoComercial,
+    enviadas: LineaPedidoComercial[],
+    titulo: string,
+  ): Promise<void> {
+    const guardadas = new Map(
+      parsePedidoDetalle(saved.detalle).lineas.map((l) => [l.codigo.toLowerCase(), l.cantidad]),
+    );
+    const negados = new Map(saved.backorders.map((b) => [b.codigo.toLowerCase(), b]));
+    const avisos: string[] = [];
+    for (const linea of enviadas) {
+      const key = linea.codigo.toLowerCase();
+      const queda = guardadas.get(key) ?? 0;
+      const negado = negados.get(key);
+      if (negado) {
+        avisos.push(
+          [
+            `${linea.codigo} — ${linea.nombre}`,
+            `Pediste ${negado.cantidadSolicitada} · Disponible ${negado.existencia} · Sale con ${queda} · Backorder ${negado.cantidadNegada}`,
+          ].join('\n'),
+        );
+      } else if (queda > linea.cantidad) {
+        avisos.push(
+          [
+            `${linea.codigo} — ${linea.nombre}`,
+            `Ya hay existencia · El pedido quedó en ${queda} (tenía ${linea.cantidad})`,
+          ].join('\n'),
+        );
+      }
+    }
+    if (avisos.length === 0) {
+      await this.alerts.success(titulo);
+      return;
+    }
+    await this.alerts.info(`${titulo} con backorder`, avisos.join('\n\n'));
   }
 
   avisarWhatsApp(): void {

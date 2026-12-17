@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
 import {
+  type BackorderAviso,
   type PedidoComercial,
   type PedidoComercialEstatus,
   PedidoComercialService,
@@ -76,8 +77,33 @@ export class PedidosComercialesPage implements OnInit {
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
+  readonly avisos = signal<BackorderAviso[]>([]);
+
   ngOnInit(): void {
     this.load();
+    this.loadAvisos();
+  }
+
+  loadAvisos(): void {
+    if (!this.isVendedor()) return;
+    this.api.backordersAvisos().subscribe({
+      next: (items) => this.avisos.set(items),
+      error: () => this.avisos.set([]),
+    });
+  }
+
+  marcarContactado(aviso: BackorderAviso): void {
+    this.api.marcarBackorderContactado(aviso.id).subscribe({
+      next: () => this.avisos.update((list) => list.filter((a) => a.id !== aviso.id)),
+      error: (err: unknown) => {
+        void this.alerts.error(
+          'Error',
+          err instanceof HttpErrorResponse && typeof err.error?.message === 'string'
+            ? err.error.message
+            : 'No se pudo marcar el aviso',
+        );
+      },
+    });
   }
 
   load(): void {
@@ -577,8 +603,32 @@ export class PedidosComercialesPage implements OnInit {
     this.openWhatsApp(text);
   }
 
+  /** Pedido sin líneas: todo lo pedido quedó en backorder. */
+  esSoloBackorder(pedido: PedidoComercial): boolean {
+    return (
+      this.lineasDe(pedido).length === 0 && (pedido.backorders?.length ?? 0) > 0
+    );
+  }
+
+  resumenProductos(pedido: PedidoComercial): string {
+    if (this.esSoloBackorder(pedido)) {
+      const n = pedido.backorders.length;
+      return n === 1
+        ? 'Todo en backorder (1 producto)'
+        : `Todo en backorder (${n} productos)`;
+    }
+    const n = this.lineasDe(pedido).length;
+    const base = n === 1 ? '1 producto' : `${n} productos`;
+    const negados = pedido.backorders?.length ?? 0;
+    if (negados === 0) return base;
+    return negados === 1
+      ? `${base} · 1 en backorder`
+      : `${base} · ${negados} en backorder`;
+  }
+
   /** Facturista no edita el pedido; vendedor sí puede en prefactura. */
   canEdit(pedido: PedidoComercial): boolean {
+    if (this.esSoloBackorder(pedido)) return false;
     if (this.isFacturista()) return false;
     if (pedido.estatus === 'facturado') return false;
     if (this.isVendedor()) {
@@ -593,6 +643,7 @@ export class PedidosComercialesPage implements OnInit {
   }
 
   canSendPrefactura(pedido: PedidoComercial): boolean {
+    if (this.esSoloBackorder(pedido)) return false;
     return (
       this.canFacturarOps() &&
       (pedido.estatus === 'borrador' || pedido.estatus === 'capturado')
@@ -604,6 +655,7 @@ export class PedidosComercialesPage implements OnInit {
   }
 
   canDelete(pedido: PedidoComercial): boolean {
+    if (this.esSoloBackorder(pedido)) return false;
     if (this.isFacturista()) return false;
     if (pedido.estatus === 'facturado') return false;
     if (this.isVendedor()) {

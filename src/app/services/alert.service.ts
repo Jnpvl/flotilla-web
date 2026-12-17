@@ -7,6 +7,29 @@ const ToastDefaults = Swal.mixin({
   confirmButtonColor: '#005f71',
 });
 
+function escapeHtml(value: string): string {
+  return value
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
+
+/** Separa líneas y bloques (doble salto) para que se lean bien en SweetAlert. */
+function formatMultilineHtml(text: string): string {
+  const blocks = text.split(/\n{2,}/).map((block) => block.trim()).filter(Boolean);
+  return blocks
+    .map((block) => {
+      const lines = block.split('\n').map((line) => escapeHtml(line.trim()));
+      const [head, ...rest] = lines;
+      const body =
+        rest.length > 0
+          ? `<div style="margin-top:0.2rem;color:#4b5563;font-size:0.92em">${rest.join('<br>')}</div>`
+          : '';
+      return `<div style="text-align:left;margin:0.65rem 0;padding:0.55rem 0.7rem;border:1px solid #e5e7eb;border-radius:0.5rem;background:#f9fafb"><div style="font-weight:600;color:#111827">${head ?? ''}</div>${body}</div>`;
+    })
+    .join('');
+}
+
 @Injectable({ providedIn: 'root' })
 export class AlertService {
   success(title: string, text?: string): Promise<SweetAlertResult> {
@@ -32,15 +55,7 @@ export class AlertService {
       title,
       ...(multiline
         ? {
-            html: (text ?? '')
-              .split('\n')
-              .map((line) =>
-                line
-                  .replace(/&/g, '&amp;')
-                  .replace(/</g, '&lt;')
-                  .replace(/>/g, '&gt;'),
-              )
-              .join('<br>'),
+            html: formatMultilineHtml(text ?? ''),
           }
         : { text }),
     });
@@ -53,15 +68,7 @@ export class AlertService {
       title,
       ...(multiline
         ? {
-            html: (text ?? '')
-              .split('\n')
-              .map((line) =>
-                line
-                  .replace(/&/g, '&amp;')
-                  .replace(/</g, '&lt;')
-                  .replace(/>/g, '&gt;'),
-              )
-              .join('<br>'),
+            html: formatMultilineHtml(text ?? ''),
           }
         : { text }),
       showCancelButton: true,

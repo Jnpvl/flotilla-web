@@ -18,6 +18,11 @@ export function canAccessVisitas(rol: string | undefined | null): boolean {
   return rol === 'admin' || rol === 'vendedor';
 }
 
+/** Cotizaciones: admin y vendedor (no facturista). */
+export function canAccessCotizaciones(rol: string | undefined | null): boolean {
+  return rol === 'admin' || rol === 'vendedor';
+}
+
 export function canAccessUsuarios(rol: string | undefined | null): boolean {
   return rol === 'admin';
 }

@@ -9,6 +9,46 @@ export type PedidoComercialEstatus =
   | 'prefacturado'
   | 'facturado';
 
+export type PedidoComercialBackorder = {
+  codigo: string;
+  nombre: string;
+  cantidadSolicitada: number;
+  cantidadNegada: number;
+  /** Existencia que había al guardar el pedido. */
+  existencia: number;
+};
+
+export type BackorderResumenItem = {
+  id: number;
+  pedidoId: number;
+  vendedorId: number;
+  clienteNombre: string;
+  codigo: string;
+  nombre: string;
+  cantidadNegada: number;
+  fechaPedido: string;
+  existenciaActual: number | null;
+  alcanza: boolean;
+  disponibleAt: string | null;
+  contactadoAt: string | null;
+};
+
+export type BackorderAviso = {
+  id: number;
+  pedidoId: number;
+  clienteNombre: string;
+  codigo: string;
+  nombre: string;
+  cantidadNegada: number;
+  disponibleAt: string;
+};
+
+export type BackorderResumen = {
+  dias: number;
+  desde: string;
+  items: BackorderResumenItem[];
+};
+
 export type PedidoComercial = {
   id: number;
   clienteNombre: string;
@@ -25,6 +65,7 @@ export type PedidoComercial = {
   facturadoAt: string | null;
   requiereRevision: boolean;
   modificadoEnPrefacturaAt: string | null;
+  backorders: PedidoComercialBackorder[];
 };
 
 export type PedidoComercialListResult = {
@@ -89,6 +130,40 @@ export class PedidoComercialService {
     payload: UpdatePedidoComercialPayload,
   ): Observable<PedidoComercial> {
     return this.api.put<PedidoComercial>(`/pedidos-comerciales/${id}`, payload);
+  }
+
+  existenciasDisponibles(
+    codigos: string[],
+    excluirPedidoId?: number | null,
+  ): Observable<
+    { codigo: string; existencia: number | null; apartado: number; disponible: number | null }[]
+  > {
+    return this.api.get('/pedidos-comerciales/existencias-disponibles', {
+      params: {
+        codigos: codigos.join(','),
+        ...(excluirPedidoId != null ? { excluirPedidoId } : {}),
+      },
+    });
+  }
+
+  backordersResumen(dias = 30): Observable<BackorderResumen> {
+    return this.api.get<BackorderResumen>('/pedidos-comerciales/backorders/resumen', {
+      params: { dias },
+    });
+  }
+
+  backordersAvisos(): Observable<BackorderAviso[]> {
+    return this.api.get<BackorderAviso[]>('/pedidos-comerciales/backorders/avisos');
+  }
+
+  marcarBackorderDisponible(id: number, disponible: boolean): Observable<void> {
+    return this.api.patch<void>(`/pedidos-comerciales/backorders/${id}/disponible`, {
+      disponible,
+    });
+  }
+
+  marcarBackorderContactado(id: number): Observable<void> {
+    return this.api.patch<void>(`/pedidos-comerciales/backorders/${id}/contactado`);
   }
 
   remove(id: number): Observable<void> {
