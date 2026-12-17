@@ -1,6 +1,6 @@
-<div class="flex h-svh overflow-hidden bg-brand-50/40 text-gray-800">
+<div class="flex h-svh overflow-hidden bg-brand-50/40 text-gray-800 print:block print:h-auto print:overflow-visible print:bg-white">
   <aside
-    class="fixed inset-y-0 left-0 z-40 flex h-svh w-64 flex-col bg-brand-900 text-brand-100 transition-transform duration-200 ease-out lg:static lg:translate-x-0!"
+    class="fixed inset-y-0 left-0 z-40 flex h-svh w-64 flex-col bg-brand-900 text-brand-100 transition-transform duration-200 ease-out lg:static lg:translate-x-0! print:hidden"
     [class.translate-x-0]="sidebarOpen()"
     [class.-translate-x-full]="!sidebarOpen()"
     aria-label="Navegación principal"
@@ -79,6 +79,15 @@
           >
             Pedidos comerciales
           </a>
+          @if (showCotizaciones()) {
+            <a
+              routerLink="/ventas/cotizaciones"
+              routerLinkActive="bg-brand-800 text-white"
+              class="rounded-lg px-3 py-2 text-sm font-medium text-brand-100/90 hover:bg-white/5 hover:text-white"
+            >
+              Cotizaciones
+            </a>
+          }
         </div>
       }
 
@@ -142,9 +151,9 @@
     ></button>
   }
 
-  <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
+  <div class="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden print:block print:overflow-visible">
     <header
-      class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-3 border-b border-brand-100 bg-white px-4 lg:hidden"
+      class="sticky top-0 z-10 flex h-12 shrink-0 items-center gap-3 border-b border-brand-100 bg-white px-4 lg:hidden print:hidden"
     >
       <button
         type="button"
@@ -170,8 +179,8 @@
       </div>
     </header>
 
-    <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto">
-      <main class="w-full p-4 md:p-5 lg:px-6">
+    <div class="min-h-0 flex-1 overflow-x-hidden overflow-y-auto print:overflow-visible">
+      <main class="w-full p-4 md:p-5 lg:px-6 print:p-0">
         <router-outlet />
       </main>
     </div>

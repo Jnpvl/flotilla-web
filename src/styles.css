@@ -27,3 +27,17 @@ select,
 textarea {
   font: inherit;
 }
+
+@media print {
+  html,
+  body {
+    height: auto;
+    overflow: visible;
+    background: #fff;
+  }
+
+  @page {
+    size: A4;
+    margin: 12mm;
+  }
+}

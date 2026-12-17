@@ -2,6 +2,7 @@ import { Routes } from '@angular/router';
 import {
   asistenciasGuard,
   authGuard,
+  cotizacionesGuard,
   flotillaGuard,
   guestGuard,
   inicioGuard,
@@ -14,6 +15,9 @@ import { AsistenciasPage } from './pages/asistencias/asistencias-page';
 import { HomePage } from './pages/home/home-page';
 import { LoginPage } from './pages/login/login-page';
 import { PedidosPage } from './pages/pedidos/pedidos-page';
+import { CotizacionFormPage } from './pages/ventas/cotizacion-form-page';
+import { CotizacionImprimirPage } from './pages/ventas/cotizacion-imprimir-page';
+import { CotizacionesPage } from './pages/ventas/cotizaciones-page';
 import { PedidosComercialesPage } from './pages/ventas/pedidos-comerciales-page';
 import { PedidoComercialFormPage } from './pages/ventas/pedido-comercial-form-page';
 import { VisitasPage } from './pages/ventas/visitas-page';
@@ -46,6 +50,26 @@ export const routes: Routes = [
         path: 'ventas/visitas',
         component: VisitasPage,
         canActivate: [visitasGuard],
+      },
+      {
+        path: 'ventas/cotizaciones/nueva',
+        component: CotizacionFormPage,
+        canActivate: [cotizacionesGuard],
+      },
+      {
+        path: 'ventas/cotizaciones/:id/imprimir',
+        component: CotizacionImprimirPage,
+        canActivate: [cotizacionesGuard],
+      },
+      {
+        path: 'ventas/cotizaciones/:id',
+        component: CotizacionFormPage,
+        canActivate: [cotizacionesGuard],
+      },
+      {
+        path: 'ventas/cotizaciones',
+        component: CotizacionesPage,
+        canActivate: [cotizacionesGuard],
       },
       {
         path: 'ventas/pedidos/nuevo',

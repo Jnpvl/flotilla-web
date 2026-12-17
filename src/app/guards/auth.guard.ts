@@ -4,6 +4,7 @@ import { map } from 'rxjs';
 import { AuthService } from '../services/auth.service';
 import {
   canAccessAsistencias,
+  canAccessCotizaciones,
   canAccessFlotilla,
   canAccessInicio,
   canAccessUsuarios,
@@ -58,6 +59,13 @@ export const ventasGuard: CanActivateFn = () => {
   const auth = inject(AuthService);
   const router = inject(Router);
   if (canAccessVentas(auth.user()?.rol)) return true;
+  return router.createUrlTree([defaultHomePath(auth.user()?.rol)]);
+};
+
+export const cotizacionesGuard: CanActivateFn = () => {
+  const auth = inject(AuthService);
+  const router = inject(Router);
+  if (canAccessCotizaciones(auth.user()?.rol)) return true;
   return router.createUrlTree([defaultHomePath(auth.user()?.rol)]);
 };
 

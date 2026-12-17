@@ -5,6 +5,7 @@ import { filter } from 'rxjs';
 import { AuthService } from '../../services/auth.service';
 import {
   canAccessAsistencias,
+  canAccessCotizaciones,
   canAccessFlotilla,
   canAccessInicio,
   canAccessUsuarios,
@@ -27,6 +28,9 @@ export class MainLayout {
   readonly showFlotilla = computed(() => canAccessFlotilla(this.auth.user()?.rol));
   readonly showVentas = computed(() => canAccessVentas(this.auth.user()?.rol));
   readonly showVisitas = computed(() => canAccessVisitas(this.auth.user()?.rol));
+  readonly showCotizaciones = computed(() =>
+    canAccessCotizaciones(this.auth.user()?.rol),
+  );
   readonly showUsuarios = computed(() => canAccessUsuarios(this.auth.user()?.rol));
   readonly showAsistencias = computed(() =>
     canAccessAsistencias(this.auth.user()?.rol),
