@@ -56,58 +56,6 @@
             type="button"
             role="tab"
             class="rounded-md px-2.5 py-1.5 text-xs font-medium"
-            [class.bg-brand-700]="filtro() === 'pendientes'"
-            [class.text-white]="filtro() === 'pendientes'"
-            [class.bg-gray-100]="filtro() !== 'pendientes'"
-            [class.text-gray-700]="filtro() !== 'pendientes'"
-            [attr.aria-selected]="filtro() === 'pendientes'"
-            (click)="setFiltro('pendientes')"
-          >
-            Pendientes ({{ conteos().pendientes }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="rounded-md px-2.5 py-1.5 text-xs font-medium"
-            [class.bg-brand-700]="filtro() === 'por_avisar'"
-            [class.text-white]="filtro() === 'por_avisar'"
-            [class.bg-gray-100]="filtro() !== 'por_avisar'"
-            [class.text-gray-700]="filtro() !== 'por_avisar'"
-            [attr.aria-selected]="filtro() === 'por_avisar'"
-            (click)="setFiltro('por_avisar')"
-          >
-            Por avisar ({{ conteos().por_avisar }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="rounded-md px-2.5 py-1.5 text-xs font-medium"
-            [class.bg-brand-700]="filtro() === 'esperando'"
-            [class.text-white]="filtro() === 'esperando'"
-            [class.bg-gray-100]="filtro() !== 'esperando'"
-            [class.text-gray-700]="filtro() !== 'esperando'"
-            [attr.aria-selected]="filtro() === 'esperando'"
-            (click)="setFiltro('esperando')"
-          >
-            Esperando vendedor ({{ conteos().esperando }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="rounded-md px-2.5 py-1.5 text-xs font-medium"
-            [class.bg-brand-700]="filtro() === 'confirmados'"
-            [class.text-white]="filtro() === 'confirmados'"
-            [class.bg-gray-100]="filtro() !== 'confirmados'"
-            [class.text-gray-700]="filtro() !== 'confirmados'"
-            [attr.aria-selected]="filtro() === 'confirmados'"
-            (click)="setFiltro('confirmados')"
-          >
-            Confirmados ({{ conteos().confirmados }})
-          </button>
-          <button
-            type="button"
-            role="tab"
-            class="rounded-md px-2.5 py-1.5 text-xs font-medium"
             [class.bg-brand-700]="filtro() === 'todos'"
             [class.text-white]="filtro() === 'todos'"
             [class.bg-gray-100]="filtro() !== 'todos'"
@@ -116,6 +64,45 @@
             (click)="setFiltro('todos')"
           >
             Todos ({{ conteos().todos }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="rounded-md px-2.5 py-1.5 text-xs font-medium"
+            [class.bg-brand-700]="filtro() === 'disponibles'"
+            [class.text-white]="filtro() === 'disponibles'"
+            [class.bg-gray-100]="filtro() !== 'disponibles'"
+            [class.text-gray-700]="filtro() !== 'disponibles'"
+            [attr.aria-selected]="filtro() === 'disponibles'"
+            (click)="setFiltro('disponibles')"
+          >
+            Productos disponibles ({{ conteos().disponibles }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="rounded-md px-2.5 py-1.5 text-xs font-medium"
+            [class.bg-brand-700]="filtro() === 'vendedor_notificado'"
+            [class.text-white]="filtro() === 'vendedor_notificado'"
+            [class.bg-gray-100]="filtro() !== 'vendedor_notificado'"
+            [class.text-gray-700]="filtro() !== 'vendedor_notificado'"
+            [attr.aria-selected]="filtro() === 'vendedor_notificado'"
+            (click)="setFiltro('vendedor_notificado')"
+          >
+            Vendedor notificado ({{ conteos().vendedor_notificado }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="rounded-md px-2.5 py-1.5 text-xs font-medium"
+            [class.bg-brand-700]="filtro() === 'falta_cliente'"
+            [class.text-white]="filtro() === 'falta_cliente'"
+            [class.bg-gray-100]="filtro() !== 'falta_cliente'"
+            [class.text-gray-700]="filtro() !== 'falta_cliente'"
+            [attr.aria-selected]="filtro() === 'falta_cliente'"
+            (click)="setFiltro('falta_cliente')"
+          >
+            Falta aviso al cliente ({{ conteos().falta_cliente }})
           </button>
         </div>
 

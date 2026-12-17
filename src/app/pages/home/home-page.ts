@@ -11,17 +11,20 @@ import {
 import { formatWallClock } from '../../utils/local-datetime';
 
 const PAGE_SIZE = 20;
-/** Alcance amplio para no perder pendientes viejos. */
 const BACKORDER_DIAS = 365;
 
+/**
+ * - todos: todo el historial
+ * - disponibles: ya alcanza y aún no avisamos al vendedor
+ * - vendedor_notificado: ya le avisamos al vendedor (con o sin su confirmación)
+ * - falta_cliente: ya le avisamos; falta que el vendedor confirme al cliente
+ */
 export type BackorderFiltro =
-  | 'pendientes'
-  | 'por_avisar'
-  | 'esperando'
-  | 'confirmados'
-  | 'todos';
+  | 'todos'
+  | 'disponibles'
+  | 'vendedor_notificado'
+  | 'falta_cliente';
 
-/** 0 = falta avisar al vendedor, 1 = esperando que el vendedor confirme, 2 = ya confirmó. */
 function etapaSeguimiento(item: BackorderResumenItem): number {
   if (item.contactadoAt) return 2;
   if (item.disponibleAt) return 1;
@@ -41,18 +44,18 @@ function compararBackorder(a: BackorderResumenItem, b: BackorderResumenItem): nu
 }
 
 function pasaFiltro(item: BackorderResumenItem, filtro: BackorderFiltro): boolean {
-  const etapa = etapaSeguimiento(item);
   switch (filtro) {
-    case 'pendientes':
-      return etapa < 2;
-    case 'por_avisar':
-      return etapa === 0;
-    case 'esperando':
-      return etapa === 1;
-    case 'confirmados':
-      return etapa === 2;
     case 'todos':
       return true;
+    case 'disponibles':
+      // Hay mercancía para cubrir y todavía no se avisó al vendedor.
+      return item.alcanza && !item.disponibleAt && !item.contactadoAt;
+    case 'vendedor_notificado':
+      // Ya cumplimos nosotros: el vendedor ya sabe que hay producto.
+      return Boolean(item.disponibleAt);
+    case 'falta_cliente':
+      // Solo si ya se notificó al vendedor (implica que en su momento había disponibilidad).
+      return Boolean(item.disponibleAt) && !item.contactadoAt;
   }
 }
 
@@ -71,32 +74,23 @@ export class HomePage implements OnInit {
   readonly backorderError = signal(false);
   readonly page = signal(1);
   readonly pageSize = PAGE_SIZE;
-  readonly filtro = signal<BackorderFiltro>('pendientes');
+  readonly filtro = signal<BackorderFiltro>('disponibles');
 
   readonly conteos = computed(() => {
     const items = this.backorder()?.items ?? [];
-    let pendientes = 0;
-    let porAvisar = 0;
-    let esperando = 0;
-    let confirmados = 0;
+    let disponibles = 0;
+    let vendedorNotificado = 0;
+    let faltaCliente = 0;
     for (const item of items) {
-      const etapa = etapaSeguimiento(item);
-      if (etapa === 0) {
-        porAvisar += 1;
-        pendientes += 1;
-      } else if (etapa === 1) {
-        esperando += 1;
-        pendientes += 1;
-      } else {
-        confirmados += 1;
-      }
+      if (pasaFiltro(item, 'disponibles')) disponibles += 1;
+      if (pasaFiltro(item, 'vendedor_notificado')) vendedorNotificado += 1;
+      if (pasaFiltro(item, 'falta_cliente')) faltaCliente += 1;
     }
     return {
-      pendientes,
-      por_avisar: porAvisar,
-      esperando,
-      confirmados,
       todos: items.length,
+      disponibles,
+      vendedor_notificado: vendedorNotificado,
+      falta_cliente: faltaCliente,
     };
   });
 
@@ -181,7 +175,6 @@ export class HomePage implements OnInit {
     return value ? formatWallClock(value) : '—';
   }
 
-  /** Pedido levantado por el usuario actual (admin actuando como vendedor). */
   esMio(item: BackorderResumenItem): boolean {
     return this.auth.user()?.id === item.vendedorId;
   }
