@@ -10,7 +10,7 @@
         ← Volver a cotizaciones
       </a>
       <p class="m-0 mt-1 text-sm text-gray-500">
-        Vista de impresión. En el diálogo del navegador elige “Guardar como PDF” si lo necesitas.
+        Vista de impresión. El PDF se genera en tu navegador, no en el servidor.
       </p>
     </div>
     @if (cotizacion(); as c) {
@@ -23,10 +23,18 @@
         </a>
         <button
           type="button"
-          class="rounded-md bg-brand-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-800"
+          class="rounded-md border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
           (click)="imprimir()"
         >
-          Imprimir / PDF
+          Imprimir
+        </button>
+        <button
+          type="button"
+          class="rounded-md bg-brand-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-brand-800 disabled:opacity-50"
+          [disabled]="descargando()"
+          (click)="descargarPdf(c)"
+        >
+          {{ descargando() ? 'Generando PDF…' : 'Descargar PDF' }}
         </button>
       </div>
     }
