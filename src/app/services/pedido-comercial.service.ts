@@ -21,6 +21,7 @@ export type PedidoComercialBackorder = {
 export type BackorderResumenItem = {
   id: number;
   pedidoId: number;
+  vendedorId: number;
   clienteNombre: string;
   codigo: string;
   nombre: string;

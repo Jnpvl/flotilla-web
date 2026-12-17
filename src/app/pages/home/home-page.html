@@ -117,17 +117,23 @@
                   <td class="py-2 pr-3 align-middle">
                     @if (item.disponibleAt) {
                       <div class="text-xs text-gray-700">
-                        <div class="font-medium text-gray-900">Le avisamos</div>
+                        <div class="font-medium text-gray-900">
+                          @if (esMio(item) && item.contactadoAt) {
+                            Lo atendiste tú
+                          } @else {
+                            Le avisamos
+                          }
+                        </div>
                         <div class="mt-0.5 text-[11px] text-gray-500">
                           {{ formatMomento(item.disponibleAt) }}
                         </div>
-                        @if (!item.contactadoAt) {
+                        @if (!item.contactadoAt || esMio(item)) {
                           <button
                             type="button"
                             class="mt-1 text-[11px] font-medium text-gray-500 underline-offset-2 hover:text-gray-800 hover:underline"
                             (click)="toggleDisponible(item)"
                           >
-                            Deshacer aviso
+                            Deshacer
                           </button>
                         }
                       </div>
@@ -144,7 +150,11 @@
                     }
                   </td>
                   <td class="py-2 align-middle">
-                    @if (item.contactadoAt) {
+                    @if (item.contactadoAt && esMio(item)) {
+                      <div class="text-xs font-medium text-emerald-800">
+                        Sin confirmación (es tuyo)
+                      </div>
+                    } @else if (item.contactadoAt) {
                       <div class="text-xs">
                         <div class="font-medium text-emerald-800">Avisó al cliente</div>
                         <div class="mt-0.5 text-[11px] text-gray-500">

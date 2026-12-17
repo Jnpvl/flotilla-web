@@ -133,4 +133,9 @@ export class HomePage implements OnInit {
   formatMomento(value: string | null): string {
     return value ? formatWallClock(value) : '—';
   }
+
+  /** Pedido levantado por el usuario actual (admin actuando como vendedor). */
+  esMio(item: BackorderResumenItem): boolean {
+    return this.auth.user()?.id === item.vendedorId;
+  }
 }
