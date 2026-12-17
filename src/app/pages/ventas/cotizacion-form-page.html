@@ -242,14 +242,6 @@
               class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
             />
           </label>
-          <label class="grid gap-1 sm:col-span-2">
-            <span class="text-xs font-medium text-gray-600">Requisición / ref.</span>
-            <input
-              type="text"
-              formControlName="requisicion"
-              class="w-full rounded-md border border-gray-200 bg-white px-3 py-2 outline-none focus:border-brand-600 focus:ring-2 focus:ring-brand-600/20"
-            />
-          </label>
         </div>
       </div>
 
@@ -407,8 +399,7 @@
             <span class="text-gray-500">Cargando ficha del producto…</span>
           } @else if (productoSeleccionado(); as p) {
             <span class="text-gray-600">
-              {{ p.unidad || 'Sin unidad' }} · {{ p.marcaLinea || 'Sin marca/línea' }} · SAT
-              {{ p.claveSat || '—' }}
+              {{ p.unidad || 'Sin unidad' }}
             </span>
             @if (productoSinPrecio()) {
               <span class="ml-2 text-amber-700"
@@ -429,7 +420,7 @@
           </p>
         } @else {
           <div class="overflow-x-auto">
-            <table class="w-full min-w-[920px] border-collapse text-sm">
+            <table class="w-full min-w-[760px] border-collapse text-sm">
               <thead>
                 <tr
                   class="border-b border-gray-200 text-left text-xs uppercase tracking-wide text-gray-500"
@@ -438,8 +429,6 @@
                   <th class="pb-2 pr-3 font-semibold">Código</th>
                   <th class="pb-2 pr-3 font-semibold">Descripción</th>
                   <th class="pb-2 pr-3 font-semibold">Unidad</th>
-                  <th class="pb-2 pr-3 font-semibold">Marca/línea</th>
-                  <th class="pb-2 pr-3 font-semibold">Clave SAT</th>
                   <th class="pb-2 pr-3 font-semibold">Cantidad</th>
                   <th class="pb-2 pr-3 font-semibold">Precio unit.</th>
                   <th class="pb-2 pr-3 font-semibold">IVA</th>
@@ -459,12 +448,6 @@
                     <td class="py-2.5 pr-3 align-middle text-gray-800">{{ linea.descripcion }}</td>
                     <td class="py-2.5 pr-3 align-middle text-gray-700">
                       {{ linea.unidad || '—' }}
-                    </td>
-                    <td class="py-2.5 pr-3 align-middle text-gray-700">
-                      {{ linea.marcaLinea || '—' }}
-                    </td>
-                    <td class="py-2.5 pr-3 align-middle font-mono text-xs text-gray-700">
-                      {{ linea.claveSat || '—' }}
                     </td>
                     <td class="py-2.5 pr-3 align-middle">
                       <input

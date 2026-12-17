@@ -1,6 +1,6 @@
 import { Injectable, inject } from '@angular/core';
 import { Observable, of, throwError } from 'rxjs';
-import { todayLocalDay, nowLocalWallClock } from '../utils/local-datetime';
+import { nowLocalWallClock } from '../utils/local-datetime';
 import {
   type CotizacionLinea,
   addDays,
@@ -34,7 +34,6 @@ export type Cotizacion = {
   atencionA: string;
   atencionContacto: string;
   lugarEntrega: string;
-  requisicion: string;
   zonaVendedor: string;
   moneda: string;
   condicionesPago: string;
@@ -46,8 +45,6 @@ export type Cotizacion = {
   total: number;
   vendedorId: number;
   vendedorNombre: string;
-  /** Solo datos de demostración del almacenamiento local. */
-  esEjemplo?: boolean;
   createdAt: string;
   updatedAt: string;
 };
@@ -61,7 +58,6 @@ export type CotizacionInput = Omit<
   | 'total'
   | 'vendedorId'
   | 'vendedorNombre'
-  | 'esEjemplo'
   | 'createdAt'
   | 'updatedAt'
 >;
@@ -77,7 +73,6 @@ type Store = {
 };
 
 const STORAGE_KEY = 'flotilla.cotizaciones.v1';
-const EJEMPLO_VENDEDOR_ID = -1;
 
 /**
  * Persistencia temporal en localStorage.
@@ -190,105 +185,18 @@ export class CotizacionService {
       if (raw) {
         const parsed = JSON.parse(raw) as Partial<Store>;
         if (Array.isArray(parsed.items) && typeof parsed.nextId === 'number') {
-          return { nextId: parsed.nextId, items: parsed.items };
+          // Versiones previas sembraban cotizaciones de demostración (esEjemplo).
+          const items = parsed.items.filter((c) => !(c as { esEjemplo?: boolean }).esEjemplo);
+          return { nextId: parsed.nextId, items };
         }
       }
     } catch {
-      // Almacenamiento corrupto: se reinicia con los datos de ejemplo.
+      // Almacenamiento corrupto: se empieza vacío.
     }
-    const seeded = this.seedStore();
-    this.writeStore(seeded);
-    return seeded;
+    return { nextId: 1, items: [] };
   }
 
   private writeStore(store: Store): void {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-  }
-
-  private seedStore(): Store {
-    const user = this.auth.user();
-    const today = todayLocalDay();
-    const year = yearOf(today);
-    const lineas = (base: Array<[string, string, number, number]>): CotizacionLinea[] =>
-      base.map(([codigo, descripcion, cantidad, precioUnitario]) => ({
-        codigo,
-        descripcion,
-        unidad: 'PZA',
-        marcaLinea: 'EJEMPLO',
-        claveSat: '00000000',
-        cantidad,
-        precioUnitario,
-        tasaIva: 16,
-      }));
-
-    const make = (
-      id: number,
-      diasAtras: number,
-      vigenciaDias: number,
-      razonSocial: string,
-      vendedorId: number,
-      vendedorNombre: string,
-      partidas: Array<[string, string, number, number]>,
-    ): Cotizacion => {
-      const fecha = addDays(today, -diasAtras);
-      const items = lineas(partidas);
-      return {
-        id,
-        folio: formatFolio(year, id),
-        fecha,
-        vigenciaDias,
-        validaHasta: addDays(fecha, vigenciaDias),
-        cliente: {
-          codigo: `EJ-${String(id).padStart(3, '0')}`,
-          razonSocial,
-          rfc: 'XAXX010101000',
-          clasificacion: 'EJEMPLO',
-          direccion: 'Calle de Ejemplo 123, Col. Centro, C.P. 00000',
-          telefono: '0000000000',
-          correo: 'ejemplo@example.com',
-          ciudad: 'Ciudad de ejemplo',
-          estado: 'Estado de ejemplo',
-        },
-        atencionA: '',
-        atencionContacto: '',
-        lugarEntrega: '',
-        requisicion: '',
-        zonaVendedor: vendedorNombre,
-        moneda: 'MXN',
-        condicionesPago: 'Contado',
-        tiempoEntrega: '',
-        elaboro: vendedorNombre,
-        observaciones: '',
-        lineas: items,
-        total: calcTotales(items).total,
-        vendedorId,
-        vendedorNombre,
-        esEjemplo: true,
-        createdAt: `${fecha} 09:00:00.000`,
-        updatedAt: `${fecha} 09:00:00.000`,
-      };
-    };
-
-    const ownerId = user?.id ?? EJEMPLO_VENDEDOR_ID;
-    const ownerName = user?.nombre ?? 'Vendedor de ejemplo';
-    const items = [
-      make(1, 3, 15, 'Cliente de Ejemplo, S.A. de C.V.', ownerId, ownerName, [
-        ['EJ-0001', 'Producto de ejemplo A', 10, 125.5],
-        ['EJ-0002', 'Producto de ejemplo B', 4, 310],
-      ]),
-      make(2, 30, 15, 'Clínica Demo del Norte', ownerId, ownerName, [
-        ['EJ-0003', 'Producto de ejemplo C', 24, 48.9],
-      ]),
-      make(
-        3,
-        5,
-        30,
-        'Distribuidora Demo del Pacífico',
-        EJEMPLO_VENDEDOR_ID,
-        'Vendedor de ejemplo',
-        [['EJ-0004', 'Producto de ejemplo D', 100, 19.9]],
-      ),
-    ];
-    return { nextId: items.length + 1, items };
   }
 }

@@ -66,8 +66,6 @@
           <dd class="m-0 break-all">{{ c.atencionContacto || '—' }}</dd>
           <dt class="font-semibold text-gray-500">Lugar de entrega</dt>
           <dd class="m-0">{{ c.lugarEntrega || '—' }}</dd>
-          <dt class="font-semibold text-gray-500">Requisición/ref.</dt>
-          <dd class="m-0">{{ c.requisicion || '—' }}</dd>
         </dl>
       </div>
 
@@ -101,8 +99,6 @@
           <th class="px-1.5 py-1 font-semibold">Código</th>
           <th class="px-1.5 py-1 font-semibold">Descripción</th>
           <th class="px-1.5 py-1 font-semibold">Unidad</th>
-          <th class="px-1.5 py-1 font-semibold">Marca/línea</th>
-          <th class="px-1.5 py-1 font-semibold">Clave SAT</th>
           <th class="px-1.5 py-1 text-right font-semibold">Cant.</th>
           <th class="px-1.5 py-1 text-right font-semibold">Precio unit.</th>
           <th class="px-1.5 py-1 text-right font-semibold">IVA</th>
@@ -116,8 +112,6 @@
             <td class="px-1.5 py-1 align-top font-mono">{{ linea.codigo }}</td>
             <td class="px-1.5 py-1 align-top">{{ linea.descripcion }}</td>
             <td class="px-1.5 py-1 align-top">{{ linea.unidad }}</td>
-            <td class="px-1.5 py-1 align-top">{{ linea.marcaLinea }}</td>
-            <td class="px-1.5 py-1 align-top font-mono">{{ linea.claveSat }}</td>
             <td class="px-1.5 py-1 text-right align-top tabular-nums">{{ num(linea.cantidad) }}</td>
             <td class="px-1.5 py-1 text-right align-top tabular-nums">
               {{ money(linea.precioUnitario) }}
@@ -129,7 +123,7 @@
           </tr>
         } @empty {
           <tr>
-            <td colspan="10" class="px-2 py-4 text-center text-gray-500">Sin partidas.</td>
+            <td colspan="8" class="px-2 py-4 text-center text-gray-500">Sin partidas.</td>
           </tr>
         }
       </tbody>

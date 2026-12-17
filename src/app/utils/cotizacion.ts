@@ -4,8 +4,6 @@ export type CotizacionLinea = {
   codigo: string;
   descripcion: string;
   unidad: string;
-  marcaLinea: string;
-  claveSat: string;
   cantidad: number;
   /** Precio unitario capturado en la cotización (editable). */
   precioUnitario: number;
