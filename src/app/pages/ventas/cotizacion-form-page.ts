@@ -71,7 +71,6 @@ export class CotizacionFormPage implements OnInit {
   readonly showClienteSuggestions = signal(false);
   readonly loadingCliente = signal(false);
   readonly cliente = signal<ClienteSeleccionado | null>(null);
-  readonly listaPrecio = signal<number | null>(null);
 
   readonly productoQuery = signal('');
   readonly productoSuggestions = signal<CatalogItem[]>([]);
@@ -145,10 +144,6 @@ export class CotizacionFormPage implements OnInit {
     const disponible = this.disponible();
     if (disponible == null) return 0;
     return Math.max(0, Math.floor(Number(this.cantidadNueva()) || 0) - disponible);
-  });
-  readonly productoSinPrecio = computed(() => {
-    const producto = this.productoSeleccionado();
-    return producto != null && producto.precio == null;
   });
 
   ngOnInit(): void {
@@ -234,7 +229,6 @@ export class CotizacionFormPage implements OnInit {
       rfc: detalle.rfc,
       clasificacion: detalle.clasificacion,
     });
-    this.listaPrecio.set(detalle.listaPrecio);
 
     const fiscal = [detalle.direccion.texto, detalle.direccion.ciudad, detalle.direccion.estado]
       .filter(Boolean)
@@ -299,7 +293,7 @@ export class CotizacionFormPage implements OnInit {
     this.productoSuggestions.set([]);
     this.productoQuery.set(`${item.codigo} — ${item.nombre}`);
     this.loadingProducto.set(true);
-    this.catalogo.getProducto(item.codigo, this.cliente()?.codigo).subscribe((detalle) => {
+    this.catalogo.getProducto(item.codigo).subscribe((detalle) => {
       this.loadingProducto.set(false);
       if (!detalle) {
         this.productoSeleccionado.set(null);
@@ -311,7 +305,7 @@ export class CotizacionFormPage implements OnInit {
       }
       const tasa = tasaDesdeCatalogo(detalle.tasaIva);
       this.productoSeleccionado.set(detalle);
-      this.precioNuevo.set(detalle.precio);
+      this.precioNuevo.set(null);
       this.tiempoEntregaNuevo.set('');
       this.tasaNueva.set(tasa.tasa);
       this.productoAviso.set(

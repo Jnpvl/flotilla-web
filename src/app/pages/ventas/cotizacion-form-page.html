@@ -308,13 +308,7 @@
         <div class="mb-4">
           <h2 class="m-0 text-sm font-semibold uppercase tracking-wide text-gray-500">Partidas</h2>
           <p class="m-0 mt-1 text-xs text-gray-500">
-            @if (listaPrecio(); as lista) {
-              Precio de la lista {{ lista }} del cliente en Contpaq, tal cual; por confirmar si
-              incluye IVA. Es editable.
-            } @else {
-              Selecciona primero el cliente para usar su lista de precios (sin cliente se usa la
-              lista 1).
-            }
+            El precio unitario lo captura el vendedor en cada partida.
           </p>
           <p
             class="m-0 mt-2 flex items-start gap-2 rounded-md border border-red-200 bg-red-50 px-3 py-2 text-sm font-semibold text-red-700"
@@ -431,11 +425,6 @@
                 tiempo de entrega de la cotización y las {{ num(faltante()) }} restantes irán en
                 otro renglón con el tiempo de entrega que indiques.
               </span>
-            }
-            @if (productoSinPrecio()) {
-              <span class="ml-2 text-amber-700"
-                >Sin precio en la lista del cliente: captúralo.</span
-              >
             }
           }
           @if (productoAviso(); as aviso) {
