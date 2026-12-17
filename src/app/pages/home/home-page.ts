@@ -1,7 +1,12 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
+import { forkJoin } from 'rxjs';
 import { AlertService } from '../../services/alert.service';
+import {
+  type Asistencia,
+  AsistenciaService,
+} from '../../services/asistencia.service';
 import { AuthService } from '../../services/auth.service';
 import {
   type BackorderResumen,
@@ -9,7 +14,31 @@ import {
   PedidoComercialService,
 } from '../../services/pedido-comercial.service';
 import { type DashboardStats, RutaService } from '../../services/ruta.service';
-import { formatWallClock } from '../../utils/local-datetime';
+import {
+  type RolUsuario,
+  UsuarioService,
+} from '../../services/usuario.service';
+import {
+  formatWallClock,
+  formatWallClockTime,
+  todayLocalDay,
+} from '../../utils/local-datetime';
+
+export type AsistenciaHoyFila = {
+  usuarioId: number;
+  nombre: string;
+  rol: RolUsuario;
+  entradaAt: string | null;
+  estatus: string | null;
+};
+
+export type AsistenciaHoyResumen = {
+  fecha: string;
+  diaLaboral: boolean;
+  aTiempo: AsistenciaHoyFila[];
+  retardos: AsistenciaHoyFila[];
+  sinEntrada: AsistenciaHoyFila[];
+};
 
 const PAGE_SIZE = 20;
 const BACKORDER_DIAS = 365;
@@ -60,10 +89,14 @@ export class HomePage implements OnInit {
   readonly auth = inject(AuthService);
   private readonly pedidosComerciales = inject(PedidoComercialService);
   private readonly rutasApi = inject(RutaService);
+  private readonly asistenciaApi = inject(AsistenciaService);
+  private readonly usuariosApi = inject(UsuarioService);
   private readonly alerts = inject(AlertService);
 
   readonly flotilla = signal<DashboardStats | null>(null);
   readonly flotillaLoading = signal(true);
+  readonly asistenciaHoy = signal<AsistenciaHoyResumen | null>(null);
+  readonly asistenciaLoading = signal(true);
   readonly backorder = signal<BackorderResumen | null>(null);
   readonly backorderLoading = signal(true);
   readonly backorderError = signal(false);
@@ -106,7 +139,71 @@ export class HomePage implements OnInit {
 
   ngOnInit(): void {
     this.loadFlotilla();
+    this.loadAsistenciaHoy();
     this.loadBackorder();
+  }
+
+  loadAsistenciaHoy(): void {
+    this.asistenciaLoading.set(true);
+    const fecha = todayLocalDay();
+    forkJoin({
+      usuarios: this.usuariosApi.list(),
+      registros: this.asistenciaApi.list({ fecha }),
+      config: this.asistenciaApi.getConfig(),
+      festivos: this.asistenciaApi.listFestivos({ desde: fecha, hasta: fecha }),
+    }).subscribe({
+      next: ({ usuarios, registros, config, festivos }) => {
+        const byUser = new Map<number, Asistencia>();
+        for (const r of registros) byUser.set(r.usuarioId, r);
+
+        const aTiempo: AsistenciaHoyFila[] = [];
+        const retardos: AsistenciaHoyFila[] = [];
+        const sinEntrada: AsistenciaHoyFila[] = [];
+
+        for (const u of usuarios) {
+          const reg = byUser.get(u.id);
+          const fila: AsistenciaHoyFila = {
+            usuarioId: u.id,
+            nombre: u.nombre,
+            rol: u.rol,
+            entradaAt: reg?.entradaAt ?? null,
+            estatus: reg?.estatus ?? null,
+          };
+          if (!reg?.entradaAt) {
+            sinEntrada.push(fila);
+          } else if (reg.estatus === 'retardo') {
+            retardos.push(fila);
+          } else {
+            aTiempo.push(fila);
+          }
+        }
+
+        const orden = (a: AsistenciaHoyFila, b: AsistenciaHoyFila) =>
+          a.nombre.localeCompare(b.nombre, 'es');
+        aTiempo.sort(orden);
+        retardos.sort(orden);
+        sinEntrada.sort(orden);
+
+        const dow = new Date(`${fecha}T12:00:00`).getDay();
+        const esFestivo = festivos.some((f) => f.fecha === fecha);
+        this.asistenciaHoy.set({
+          fecha,
+          diaLaboral: config.diasLaborales.includes(dow) && !esFestivo,
+          aTiempo,
+          retardos,
+          sinEntrada,
+        });
+        this.asistenciaLoading.set(false);
+      },
+      error: () => {
+        this.asistenciaHoy.set(null);
+        this.asistenciaLoading.set(false);
+      },
+    });
+  }
+
+  formatHora(value: string | null): string {
+    return formatWallClockTime(value);
   }
 
   loadFlotilla(): void {
@@ -180,6 +277,17 @@ export class HomePage implements OnInit {
 
   formatMomento(value: string | null): string {
     return value ? formatWallClock(value) : '—';
+  }
+
+  rolLabel(rol: RolUsuario): string {
+    const map: Record<RolUsuario, string> = {
+      admin: 'Admin',
+      auxiliar: 'Auxiliar',
+      chofer: 'Chofer',
+      vendedor: 'Vendedor',
+      facturista: 'Facturista',
+    };
+    return map[rol];
   }
 
   esMio(item: BackorderResumenItem): boolean {
