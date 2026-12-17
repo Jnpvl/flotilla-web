@@ -28,17 +28,18 @@ export const MONEDAS_BASE: readonly string[] = ['MXN', 'USD'];
 
 export const VIGENCIA_DIAS_DEFAULT = 15;
 
-/**
- * Condiciones comerciales del pie.
- * Texto provisional: pendiente de reemplazar por el oficial de Promacson.
- */
-export const COTIZACION_NOTAS: readonly string[] = [
-  'La vigencia de esta cotización es la indicada en el encabezado; pasada esa fecha, precios y existencias están sujetos a confirmación.',
-  'Los precios están sujetos a cambio sin previo aviso y a disponibilidad de producto.',
-  'Las condiciones de pago y el tiempo de entrega son los indicados en esta cotización.',
-  'Los impuestos se desglosan por tasa en el cuadro de totales.',
-  'La aceptación de esta cotización se confirma con nombre, firma y fecha del cliente en el espacio indicado.',
-];
+/** Condiciones comerciales del pie; la vigencia se completa con la fecha "válida hasta". */
+export function cotizacionNotas(validaHasta: string): string[] {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(validaHasta.trim());
+  const fecha = match ? `${match[3]}/${match[2]}/${match[1]}` : '___';
+  return [
+    `Precios en moneda nacional. Vigencia de la cotización hasta el ${fecha}.`,
+    'Precios sujetos a disponibilidad de inventario al momento de confirmar el pedido.',
+    'Los productos con tasa 0% de IVA se indican en la columna IVA; el resto causa IVA al 16%.',
+    'Para facturación se requiere constancia de situación fiscal, uso de CFDI y forma de pago.',
+    'Cambios o devoluciones únicamente en empaque original y dentro de los 5 días posteriores a la entrega.',
+  ];
+}
 
 export const EJECUTIVO_PIE = 'Ejecutivo de ventas · PROMACSON, S.A. DE C.V.';
 

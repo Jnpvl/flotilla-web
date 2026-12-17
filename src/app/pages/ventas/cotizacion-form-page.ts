@@ -17,7 +17,6 @@ import {
   CotizacionService,
 } from '../../services/cotizacion.service';
 import {
-  COTIZACION_NOTAS,
   EJECUTIVO_PIE,
   MONEDAS_BASE,
   TASAS_IVA,
@@ -26,6 +25,7 @@ import {
   VIGENCIA_DIAS_DEFAULT,
   addDays,
   calcTotales,
+  cotizacionNotas,
   folioProvisional,
   formatMoney,
   formatNumber,
@@ -59,7 +59,6 @@ export class CotizacionFormPage implements OnInit {
   private productoSearchSeq = 0;
 
   readonly tasas = TASAS_IVA;
-  readonly notas = COTIZACION_NOTAS;
   readonly ejecutivoPie = EJECUTIVO_PIE;
 
   readonly loading = signal(true);
@@ -118,6 +117,7 @@ export class CotizacionFormPage implements OnInit {
     const value = this.formValue();
     return addDays(value.fecha ?? '', Number(value.vigenciaDias) || 0);
   });
+  readonly notas = computed(() => cotizacionNotas(this.validaHasta()));
   readonly totales = computed(() => calcTotales(this.lineas()));
   readonly moneda = computed(() => this.formValue().moneda || 'MXN');
   readonly monedaOptions = computed(() => {

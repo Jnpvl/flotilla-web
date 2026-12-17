@@ -531,7 +531,7 @@
             Condiciones comerciales
           </h2>
           <ol class="m-0 mt-3 grid list-decimal gap-1.5 pl-5 text-sm text-gray-700">
-            @for (nota of notas; track $index) {
+            @for (nota of notas(); track $index) {
               <li>{{ nota }}</li>
             }
           </ol>

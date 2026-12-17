@@ -1,9 +1,9 @@
 import { Component, computed, input } from '@angular/core';
 import type { Cotizacion } from '../../services/cotizacion.service';
 import {
-  COTIZACION_NOTAS,
   EJECUTIVO_PIE,
   calcTotales,
+  cotizacionNotas,
   formatMoney,
   formatNumber,
   importeLinea,
@@ -19,7 +19,7 @@ export class CotizacionDocumento {
   readonly cotizacion = input.required<Cotizacion>();
 
   readonly totales = computed(() => calcTotales(this.cotizacion().lineas));
-  readonly notas = COTIZACION_NOTAS;
+  readonly notas = computed(() => cotizacionNotas(this.cotizacion().validaHasta));
   readonly ejecutivoPie = EJECUTIVO_PIE;
 
   money(value: number): string {

@@ -174,7 +174,7 @@
       Condiciones comerciales
     </h2>
     <ol class="m-0 mt-1 list-decimal pl-4">
-      @for (nota of notas; track $index) {
+      @for (nota of notas(); track $index) {
         <li>{{ nota }}</li>
       }
     </ol>
