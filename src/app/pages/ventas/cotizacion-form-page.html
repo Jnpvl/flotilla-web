@@ -66,6 +66,11 @@
             </div>
           </div>
         </div>
+        @if (editing(); as e) {
+          <p class="m-0 mt-3 text-sm text-gray-600">
+            Cotizó: <span class="font-medium text-gray-900">{{ e.vendedorNombre || '—' }}</span>
+          </p>
+        }
         @if (!editing()) {
           <p class="m-0 mt-3 text-xs text-gray-500">
             El folio definitivo (COT-AAAA-NNNN, consecutivo global que reinicia cada año) se asigna

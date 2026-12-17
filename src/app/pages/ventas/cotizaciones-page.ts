@@ -105,26 +105,6 @@ export class CotizacionesPage implements OnInit {
     this.load();
   }
 
-  async askRemove(cotizacion: CotizacionListItem): Promise<void> {
-    const confirmed = await this.alerts.confirm(
-      '¿Eliminar cotización?',
-      `Se eliminará ${cotizacion.folio} de ${cotizacion.cliente.razonSocial}.`,
-    );
-    if (!confirmed) return;
-    this.api.remove(cotizacion.id).subscribe({
-      next: async () => {
-        await this.alerts.success('Cotización eliminada');
-        if (this.cotizaciones().length === 1 && this.page() > 1) {
-          this.page.update((p) => p - 1);
-        }
-        this.load();
-      },
-      error: (err: unknown) => {
-        void this.alerts.error('No se pudo eliminar', httpErrorMessage(err));
-      },
-    });
-  }
-
   vencida(cotizacion: CotizacionListItem): boolean {
     return isVencida(cotizacion.validaHasta, todayLocalDay());
   }

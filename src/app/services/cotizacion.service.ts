@@ -109,8 +109,4 @@ export class CotizacionService {
   update(id: number, input: CotizacionInput): Observable<Cotizacion> {
     return this.api.put<Cotizacion>(`/cotizaciones/${id}`, input);
   }
-
-  remove(id: number): Observable<void> {
-    return this.api.delete<void>(`/cotizaciones/${id}`);
-  }
 }
