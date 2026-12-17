@@ -26,21 +26,24 @@
     </div>
 
     <nav class="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-3 py-4">
+      @if (showInicio()) {
+        <div class="grid gap-1">
+          <a
+            routerLink="/"
+            routerLinkActive="bg-brand-800 text-white"
+            [routerLinkActiveOptions]="{ exact: true }"
+            class="rounded-lg px-3 py-2 text-sm font-medium text-brand-100/90 hover:bg-white/5 hover:text-white"
+          >
+            Inicio
+          </a>
+        </div>
+      }
+
       @if (showFlotilla()) {
         <div class="grid gap-1">
           <p class="px-2.5 pb-1 text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-200/60">
             Flotilla
           </p>
-          @if (showInicio()) {
-            <a
-              routerLink="/"
-              routerLinkActive="bg-brand-800 text-white"
-              [routerLinkActiveOptions]="{ exact: true }"
-              class="rounded-lg px-3 py-2 text-sm font-medium text-brand-100/90 hover:bg-white/5 hover:text-white"
-            >
-              Inicio
-            </a>
-          }
           <a
             routerLink="/pedidos"
             routerLinkActive="bg-brand-800 text-white"
