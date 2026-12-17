@@ -17,9 +17,14 @@ const BACKORDER_DIAS = 365;
  * Filtros de flujos faltantes (ciclos terminados solo en "todos"):
  * - todos: histórico completo
  * - disponibles: ya alcanza y aún no avisamos al vendedor
+ * - falta_vendedor: todavía no le avisamos al vendedor
  * - falta_cliente: ya le avisamos al vendedor; falta que confirme al cliente
  */
-export type BackorderFiltro = 'todos' | 'disponibles' | 'falta_cliente';
+export type BackorderFiltro =
+  | 'todos'
+  | 'disponibles'
+  | 'falta_vendedor'
+  | 'falta_cliente';
 
 function etapaSeguimiento(item: BackorderResumenItem): number {
   if (item.contactadoAt) return 2;
@@ -45,8 +50,9 @@ function pasaFiltro(item: BackorderResumenItem, filtro: BackorderFiltro): boolea
       return true;
     case 'disponibles':
       return item.alcanza && !item.disponibleAt && !item.contactadoAt;
+    case 'falta_vendedor':
+      return !item.disponibleAt && !item.contactadoAt;
     case 'falta_cliente':
-      // Solo pendientes reales: ya se notificó al vendedor y aún no confirma.
       return Boolean(item.disponibleAt) && !item.contactadoAt;
   }
 }
@@ -71,14 +77,17 @@ export class HomePage implements OnInit {
   readonly conteos = computed(() => {
     const items = this.backorder()?.items ?? [];
     let disponibles = 0;
+    let faltaVendedor = 0;
     let faltaCliente = 0;
     for (const item of items) {
       if (pasaFiltro(item, 'disponibles')) disponibles += 1;
+      if (pasaFiltro(item, 'falta_vendedor')) faltaVendedor += 1;
       if (pasaFiltro(item, 'falta_cliente')) faltaCliente += 1;
     }
     return {
       todos: items.length,
       disponibles,
+      falta_vendedor: faltaVendedor,
       falta_cliente: faltaCliente,
     };
   });

@@ -82,6 +82,19 @@
             type="button"
             role="tab"
             class="rounded-md px-2.5 py-1.5 text-xs font-medium"
+            [class.bg-brand-700]="filtro() === 'falta_vendedor'"
+            [class.text-white]="filtro() === 'falta_vendedor'"
+            [class.bg-gray-100]="filtro() !== 'falta_vendedor'"
+            [class.text-gray-700]="filtro() !== 'falta_vendedor'"
+            [attr.aria-selected]="filtro() === 'falta_vendedor'"
+            (click)="setFiltro('falta_vendedor')"
+          >
+            Faltó avisar al vendedor ({{ conteos().falta_vendedor }})
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="rounded-md px-2.5 py-1.5 text-xs font-medium"
             [class.bg-brand-700]="filtro() === 'falta_cliente'"
             [class.text-white]="filtro() === 'falta_cliente'"
             [class.bg-gray-100]="filtro() !== 'falta_cliente'"
