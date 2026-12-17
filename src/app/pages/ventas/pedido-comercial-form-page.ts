@@ -508,11 +508,17 @@ export class PedidoComercialFormPage implements OnInit {
       const negado = negados.get(key);
       if (negado) {
         avisos.push(
-          `• ${linea.codigo} ${linea.nombre}: pediste ${negado.cantidadSolicitada} y había ${negado.existencia}. El pedido sale con ${queda} y ${negado.cantidadNegada} quedan en backorder.`,
+          [
+            `${linea.codigo} — ${linea.nombre}`,
+            `Pediste ${negado.cantidadSolicitada} · Disponible ${negado.existencia} · Sale con ${queda} · Backorder ${negado.cantidadNegada}`,
+          ].join('\n'),
         );
       } else if (queda > linea.cantidad) {
         avisos.push(
-          `• ${linea.codigo} ${linea.nombre}: ya hay existencia; el pedido quedó en ${queda} (tenía ${linea.cantidad}).`,
+          [
+            `${linea.codigo} — ${linea.nombre}`,
+            `Ya hay existencia · El pedido quedó en ${queda} (tenía ${linea.cantidad})`,
+          ].join('\n'),
         );
       }
     }
@@ -520,7 +526,7 @@ export class PedidoComercialFormPage implements OnInit {
       await this.alerts.success(titulo);
       return;
     }
-    await this.alerts.info(`${titulo} con backorder`, avisos.join('\n'));
+    await this.alerts.info(`${titulo} con backorder`, avisos.join('\n\n'));
   }
 
   avisarWhatsApp(): void {
