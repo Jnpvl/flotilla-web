@@ -27,6 +27,7 @@ export type BackorderResumenItem = {
   cantidadNegada: number;
   fechaPedido: string;
   existenciaActual: number | null;
+  alcanza: boolean;
   disponibleAt: string | null;
   contactadoAt: string | null;
 };
