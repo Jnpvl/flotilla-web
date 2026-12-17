@@ -11,6 +11,12 @@
     </div>
     <div class="flex flex-wrap gap-2">
       <a
+        routerLink="/pedidos"
+        class="rounded-md border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-800 hover:border-brand-200 hover:text-brand-700"
+      >
+        Pedidos flotilla
+      </a>
+      <a
         routerLink="/ventas/pedidos"
         class="rounded-md border border-gray-200 bg-white px-3.5 py-2 text-sm font-medium text-gray-800 hover:border-brand-200 hover:text-brand-700"
       >
@@ -24,6 +30,35 @@
       </a>
     </div>
   </header>
+
+  <a
+    routerLink="/pedidos"
+    class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-inherit no-underline hover:border-brand-200"
+  >
+    <div>
+      <p class="m-0 text-xs font-semibold uppercase tracking-wide text-gray-500">
+        Flotilla
+      </p>
+      <p class="m-0 mt-1 text-sm text-gray-700">Pedidos pendientes por entregar</p>
+    </div>
+    <div class="text-right">
+      @if (flotillaLoading()) {
+        <span class="text-sm text-gray-400">…</span>
+      } @else if (flotilla(); as f) {
+        <div class="text-2xl font-semibold tabular-nums text-gray-900">
+          {{ f.pedidosPendientes }}
+        </div>
+        @if (f.pedidosEnRuta > 0) {
+          <div class="mt-0.5 text-xs text-gray-500">
+            {{ f.pedidosEnRuta }}
+            {{ f.pedidosEnRuta === 1 ? 'en ruta' : 'en ruta' }}
+          </div>
+        }
+      } @else {
+        <span class="text-sm text-gray-400">—</span>
+      }
+    </div>
+  </a>
 
   <section class="rounded-lg border border-gray-200 bg-white p-4">
     <div class="flex flex-wrap items-center justify-between gap-2">

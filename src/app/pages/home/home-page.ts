@@ -8,6 +8,7 @@ import {
   type BackorderResumenItem,
   PedidoComercialService,
 } from '../../services/pedido-comercial.service';
+import { type DashboardStats, RutaService } from '../../services/ruta.service';
 import { formatWallClock } from '../../utils/local-datetime';
 
 const PAGE_SIZE = 20;
@@ -58,8 +59,11 @@ function pasaFiltro(item: BackorderResumenItem, filtro: BackorderFiltro): boolea
 export class HomePage implements OnInit {
   readonly auth = inject(AuthService);
   private readonly pedidosComerciales = inject(PedidoComercialService);
+  private readonly rutasApi = inject(RutaService);
   private readonly alerts = inject(AlertService);
 
+  readonly flotilla = signal<DashboardStats | null>(null);
+  readonly flotillaLoading = signal(true);
   readonly backorder = signal<BackorderResumen | null>(null);
   readonly backorderLoading = signal(true);
   readonly backorderError = signal(false);
@@ -101,7 +105,22 @@ export class HomePage implements OnInit {
   });
 
   ngOnInit(): void {
+    this.loadFlotilla();
     this.loadBackorder();
+  }
+
+  loadFlotilla(): void {
+    this.flotillaLoading.set(true);
+    this.rutasApi.dashboard().subscribe({
+      next: (data) => {
+        this.flotilla.set(data);
+        this.flotillaLoading.set(false);
+      },
+      error: () => {
+        this.flotilla.set(null);
+        this.flotillaLoading.set(false);
+      },
+    });
   }
 
   setFiltro(filtro: BackorderFiltro): void {
