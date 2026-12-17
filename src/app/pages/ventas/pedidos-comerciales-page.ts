@@ -618,7 +618,12 @@ export class PedidosComercialesPage implements OnInit {
         : `Todo en backorder (${n} productos)`;
     }
     const n = this.lineasDe(pedido).length;
-    return n === 1 ? '1 producto' : `${n} productos`;
+    const base = n === 1 ? '1 producto' : `${n} productos`;
+    const negados = pedido.backorders?.length ?? 0;
+    if (negados === 0) return base;
+    return negados === 1
+      ? `${base} · 1 en backorder`
+      : `${base} · ${negados} en backorder`;
   }
 
   /** Facturista no edita el pedido; vendedor sí puede en prefactura. */
