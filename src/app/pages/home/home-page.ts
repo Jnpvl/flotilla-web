@@ -11,6 +11,15 @@ import {
 import { formatWallClock } from '../../utils/local-datetime';
 
 const PAGE_SIZE = 20;
+/** Alcance amplio para no perder pendientes viejos. */
+const BACKORDER_DIAS = 365;
+
+export type BackorderFiltro =
+  | 'pendientes'
+  | 'por_avisar'
+  | 'esperando'
+  | 'confirmados'
+  | 'todos';
 
 /** 0 = falta avisar al vendedor, 1 = esperando que el vendedor confirme, 2 = ya confirmó. */
 function etapaSeguimiento(item: BackorderResumenItem): number {
@@ -22,15 +31,29 @@ function etapaSeguimiento(item: BackorderResumenItem): number {
 function compararBackorder(a: BackorderResumenItem, b: BackorderResumenItem): number {
   const etapa = etapaSeguimiento(a) - etapaSeguimiento(b);
   if (etapa !== 0) return etapa;
-  // Dentro de pendientes: primero los que ya alcanzan.
   if (etapaSeguimiento(a) === 0) {
     const alcanza = Number(b.alcanza) - Number(a.alcanza);
     if (alcanza !== 0) return alcanza;
   }
-  // Más recientes arriba dentro de la misma etapa.
   const fecha = String(b.fechaPedido).localeCompare(String(a.fechaPedido));
   if (fecha !== 0) return fecha;
   return b.id - a.id;
+}
+
+function pasaFiltro(item: BackorderResumenItem, filtro: BackorderFiltro): boolean {
+  const etapa = etapaSeguimiento(item);
+  switch (filtro) {
+    case 'pendientes':
+      return etapa < 2;
+    case 'por_avisar':
+      return etapa === 0;
+    case 'esperando':
+      return etapa === 1;
+    case 'confirmados':
+      return etapa === 2;
+    case 'todos':
+      return true;
+  }
 }
 
 @Component({
@@ -48,44 +71,66 @@ export class HomePage implements OnInit {
   readonly backorderError = signal(false);
   readonly page = signal(1);
   readonly pageSize = PAGE_SIZE;
+  readonly filtro = signal<BackorderFiltro>('pendientes');
 
-  readonly itemsOrdenados = computed(() => {
+  readonly conteos = computed(() => {
     const items = this.backorder()?.items ?? [];
-    return [...items].sort(compararBackorder);
+    let pendientes = 0;
+    let porAvisar = 0;
+    let esperando = 0;
+    let confirmados = 0;
+    for (const item of items) {
+      const etapa = etapaSeguimiento(item);
+      if (etapa === 0) {
+        porAvisar += 1;
+        pendientes += 1;
+      } else if (etapa === 1) {
+        esperando += 1;
+        pendientes += 1;
+      } else {
+        confirmados += 1;
+      }
+    }
+    return {
+      pendientes,
+      por_avisar: porAvisar,
+      esperando,
+      confirmados,
+      todos: items.length,
+    };
+  });
+
+  readonly itemsFiltrados = computed(() => {
+    const filtro = this.filtro();
+    return [...(this.backorder()?.items ?? [])]
+      .filter((item) => pasaFiltro(item, filtro))
+      .sort(compararBackorder);
   });
 
   readonly totalPages = computed(() => {
-    const total = this.itemsOrdenados().length;
+    const total = this.itemsFiltrados().length;
     return Math.max(1, Math.ceil(total / this.pageSize));
   });
 
   readonly pageItems = computed(() => {
     const page = Math.min(this.page(), this.totalPages());
     const start = (page - 1) * this.pageSize;
-    return this.itemsOrdenados().slice(start, start + this.pageSize);
-  });
-
-  readonly resumenEtapas = computed(() => {
-    let pendientes = 0;
-    let esperando = 0;
-    let confirmados = 0;
-    for (const item of this.itemsOrdenados()) {
-      const etapa = etapaSeguimiento(item);
-      if (etapa === 0) pendientes += 1;
-      else if (etapa === 1) esperando += 1;
-      else confirmados += 1;
-    }
-    return { pendientes, esperando, confirmados };
+    return this.itemsFiltrados().slice(start, start + this.pageSize);
   });
 
   ngOnInit(): void {
     this.loadBackorder();
   }
 
+  setFiltro(filtro: BackorderFiltro): void {
+    this.filtro.set(filtro);
+    this.page.set(1);
+  }
+
   loadBackorder(): void {
     this.backorderLoading.set(true);
     this.backorderError.set(false);
-    this.pedidosComerciales.backordersResumen(30).subscribe({
+    this.pedidosComerciales.backordersResumen(BACKORDER_DIAS).subscribe({
       next: (data) => {
         this.backorder.set(data);
         this.page.set(1);
@@ -111,10 +156,12 @@ export class HomePage implements OnInit {
     const pageActual = this.page();
     this.pedidosComerciales.marcarBackorderDisponible(item.id, disponible).subscribe({
       next: () => {
-        this.pedidosComerciales.backordersResumen(30).subscribe({
+        this.pedidosComerciales.backordersResumen(BACKORDER_DIAS).subscribe({
           next: (data) => {
             this.backorder.set(data);
-            this.page.set(Math.min(pageActual, Math.max(1, Math.ceil(data.items.length / this.pageSize))));
+            const total = data.items.filter((i) => pasaFiltro(i, this.filtro())).length;
+            const maxPage = Math.max(1, Math.ceil(total / this.pageSize));
+            this.page.set(Math.min(pageActual, maxPage));
           },
           error: () => this.loadBackorder(),
         });
