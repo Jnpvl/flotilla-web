@@ -68,6 +68,13 @@ export type RutaListParams = {
   fecha?: string;
 };
 
+export type DashboardPedidoPendiente = {
+  id: number;
+  clienteNombre: string | null;
+  lugarEntrega: string;
+  estatus: string;
+};
+
 export type DashboardStats = {
   rutasTotales: number;
   rutasHoy: number;
@@ -76,6 +83,7 @@ export type DashboardStats = {
   kmHoy: number;
   promedioMinutosRuta: number | null;
   pedidosPendientes: number;
+  pedidosPendientesDetalle: DashboardPedidoPendiente[];
   pedidosEnRuta: number;
   pedidosEntregadosHoy: number;
   choferesActivosHoy: number;

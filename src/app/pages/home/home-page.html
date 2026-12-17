@@ -31,34 +31,73 @@
     </div>
   </header>
 
-  <a
-    routerLink="/pedidos"
-    class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-gray-200 bg-white px-4 py-3 text-inherit no-underline hover:border-brand-200"
-  >
-    <div>
-      <p class="m-0 text-xs font-semibold uppercase tracking-wide text-gray-500">
-        Flotilla
-      </p>
-      <p class="m-0 mt-1 text-sm text-gray-700">Pedidos pendientes por entregar</p>
-    </div>
-    <div class="text-right">
-      @if (flotillaLoading()) {
-        <span class="text-sm text-gray-400">…</span>
-      } @else if (flotilla(); as f) {
-        <div class="text-2xl font-semibold tabular-nums text-gray-900">
-          {{ f.pedidosPendientes }}
-        </div>
-        @if (f.pedidosEnRuta > 0) {
-          <div class="mt-0.5 text-xs text-gray-500">
-            {{ f.pedidosEnRuta }}
-            {{ f.pedidosEnRuta === 1 ? 'en ruta' : 'en ruta' }}
-          </div>
+  <section class="mb-4 rounded-lg border border-gray-200 bg-white p-4">
+    <div class="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <p class="m-0 text-xs font-semibold uppercase tracking-wide text-gray-500">
+          Flotilla
+        </p>
+        <h2 class="m-0 mt-1 text-sm font-semibold text-gray-800">
+          Pedidos pendientes por entregar
+        </h2>
+      </div>
+      <div class="flex flex-wrap items-center gap-3">
+        @if (flotilla(); as f) {
+          <span class="text-xs text-gray-500">
+            <strong class="font-semibold tabular-nums text-gray-900">{{
+              f.pedidosPendientes
+            }}</strong>
+            pendientes
+            @if (f.pedidosEnRuta > 0) {
+              · {{ f.pedidosEnRuta }} en ruta
+            }
+          </span>
         }
-      } @else {
-        <span class="text-sm text-gray-400">—</span>
-      }
+        <a
+          routerLink="/pedidos"
+          class="text-xs font-medium text-brand-700 underline-offset-2 hover:underline"
+        >
+          Ver todos
+        </a>
+      </div>
     </div>
-  </a>
+
+    @if (flotillaLoading()) {
+      <p class="m-0 mt-3 text-sm text-gray-500">Cargando…</p>
+    } @else if (flotilla(); as f) {
+      @if (f.pedidosPendientesDetalle.length === 0) {
+        <p class="m-0 mt-3 text-sm text-gray-500">No hay pedidos pendientes por entregar.</p>
+      } @else {
+        <ul class="m-0 mt-3 grid list-none gap-1.5 p-0">
+          @for (p of f.pedidosPendientesDetalle; track p.id) {
+            <li>
+              <a
+                [routerLink]="['/pedidos', p.id]"
+                class="flex flex-wrap items-baseline justify-between gap-2 rounded-md px-2 py-1.5 text-sm text-inherit no-underline hover:bg-gray-50"
+              >
+                <span class="min-w-0 font-medium text-gray-900">
+                  {{ p.clienteNombre?.trim() || p.lugarEntrega || ('Pedido #' + p.id) }}
+                </span>
+                <span class="shrink-0 text-xs text-gray-500">
+                  #{{ p.id }}
+                  ·
+                  {{
+                    p.estatus === 'cargado'
+                      ? 'Cargado'
+                      : p.estatus === 'listo_para_entregar'
+                        ? 'Listo'
+                        : p.estatus
+                  }}
+                </span>
+              </a>
+            </li>
+          }
+        </ul>
+      }
+    } @else {
+      <p class="m-0 mt-3 text-sm text-gray-500">No se pudo cargar flotilla.</p>
+    }
+  </section>
 
   <section class="rounded-lg border border-gray-200 bg-white p-4">
     <div class="flex flex-wrap items-center justify-between gap-2">
