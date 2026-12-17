@@ -87,59 +87,62 @@
                   </td>
                   <td class="py-2 pr-3 text-right tabular-nums">#{{ item.pedidoId }}</td>
                   <td class="py-2 pr-3 text-gray-700">{{ item.fechaPedido }}</td>
-                  <td class="py-2 pr-3 text-right tabular-nums text-gray-700">
-                    {{ item.existenciaActual ?? '—' }}
+                  <td class="py-2 pr-3 text-right">
+                    <div class="tabular-nums text-gray-800">
+                      {{ item.existenciaActual ?? '—' }}
+                    </div>
                     @if (item.alcanza && !item.contactadoAt) {
-                      <span
-                        class="ml-1 rounded bg-green-100 px-1.5 py-0.5 text-xs font-semibold text-green-800"
-                      >
+                      <div class="mt-0.5 text-[11px] font-medium text-emerald-700">
                         Ya alcanza
-                      </span>
+                      </div>
                     }
                   </td>
-                  <td class="py-2 pr-3">
+                  <td class="py-2 pr-3 align-middle">
                     @if (item.disponibleAt) {
-                      <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-xs font-medium text-amber-800">
-                          Le avisamos · {{ formatMomento(item.disponibleAt) }}
-                        </span>
+                      <div class="text-xs text-gray-700">
+                        <div class="font-medium text-gray-900">Le avisamos</div>
+                        <div class="mt-0.5 text-[11px] text-gray-500">
+                          {{ formatMomento(item.disponibleAt) }}
+                        </div>
                         @if (!item.contactadoAt) {
                           <button
                             type="button"
-                            class="rounded border border-gray-200 px-2 py-0.5 text-xs text-gray-600 hover:bg-gray-50"
+                            class="mt-1 text-[11px] font-medium text-gray-500 underline-offset-2 hover:text-gray-800 hover:underline"
                             (click)="toggleDisponible(item)"
                           >
-                            Quitar
+                            Deshacer aviso
                           </button>
                         }
                       </div>
+                    } @else if (item.alcanza) {
+                      <button
+                        type="button"
+                        class="text-left text-xs font-semibold text-brand-700 underline-offset-2 hover:text-brand-800 hover:underline"
+                        (click)="toggleDisponible(item)"
+                      >
+                        Marcar: ya hay producto
+                      </button>
                     } @else {
                       <button
                         type="button"
-                        class="rounded-md border border-brand-200 bg-brand-50 px-2.5 py-1 text-xs font-medium text-brand-700 hover:bg-brand-100"
+                        class="text-left text-xs font-medium text-gray-500 underline-offset-2 hover:text-brand-700 hover:underline"
                         (click)="toggleDisponible(item)"
+                        title="Aún no alcanza lo negado, pero puedes avisar igual"
                       >
-                        Ya hay producto
+                        Avisar de todos modos
                       </button>
                     }
                   </td>
-                  <td class="py-2">
+                  <td class="py-2 align-middle">
                     @if (item.contactadoAt) {
-                      <span class="inline-flex items-center gap-1 text-xs font-semibold text-green-700">
-                        <span
-                          class="inline-block h-2 w-2 rounded-full bg-green-500"
-                          aria-hidden="true"
-                        ></span>
-                        Avisó al cliente · {{ formatMomento(item.contactadoAt) }}
-                      </span>
+                      <div class="text-xs">
+                        <div class="font-medium text-emerald-800">Avisó al cliente</div>
+                        <div class="mt-0.5 text-[11px] text-gray-500">
+                          {{ formatMomento(item.contactadoAt) }}
+                        </div>
+                      </div>
                     } @else if (item.disponibleAt) {
-                      <span class="inline-flex items-center gap-1 text-xs font-medium text-amber-700">
-                        <span
-                          class="inline-block h-2 w-2 rounded-full bg-amber-400"
-                          aria-hidden="true"
-                        ></span>
-                        Pendiente de que avise
-                      </span>
+                      <div class="text-xs font-medium text-amber-800">Esperando confirmación</div>
                     } @else {
                       <span class="text-xs text-gray-400">—</span>
                     }
