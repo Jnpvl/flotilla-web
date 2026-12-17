@@ -16,6 +16,38 @@
     }
   </header>
 
+  @if (avisos().length > 0) {
+    <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 p-4">
+      <h2 class="m-0 text-sm font-semibold text-amber-900">
+        Ya hay producto que se le negó a tus clientes
+      </h2>
+      <p class="m-0 mt-1 text-xs text-amber-800">
+        Contacta al cliente y, si lo quiere, captura un pedido nuevo.
+      </p>
+      <ul class="m-0 mt-3 grid list-none gap-2 p-0">
+        @for (aviso of avisos(); track aviso.id) {
+          <li
+            class="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-100 bg-white px-3 py-2 text-sm"
+          >
+            <span class="text-gray-800">
+              <span class="font-semibold">{{ aviso.clienteNombre }}</span>
+              · {{ aviso.codigo }} {{ aviso.nombre }}
+              · <span class="font-semibold text-red-700">{{ aviso.cantidadNegada }}</span> pzas
+              <span class="text-xs text-gray-500">(pedido #{{ aviso.pedidoId }})</span>
+            </span>
+            <button
+              type="button"
+              class="rounded-md border border-gray-200 bg-white px-2.5 py-1 text-xs font-medium text-gray-700 hover:bg-gray-50"
+              (click)="marcarContactado(aviso)"
+            >
+              Ya contacté al cliente
+            </button>
+          </li>
+        }
+      </ul>
+    </div>
+  }
+
   <div class="mb-4 grid gap-3 sm:grid-cols-2">
     <label class="grid gap-1">
       <span class="text-xs font-medium text-gray-600">Buscar cliente</span>

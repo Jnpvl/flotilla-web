@@ -5,6 +5,7 @@ import { RouterLink } from '@angular/router';
 import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
 import {
+  type BackorderAviso,
   type PedidoComercial,
   type PedidoComercialEstatus,
   PedidoComercialService,
@@ -76,8 +77,33 @@ export class PedidosComercialesPage implements OnInit {
 
   private searchTimer: ReturnType<typeof setTimeout> | null = null;
 
+  readonly avisos = signal<BackorderAviso[]>([]);
+
   ngOnInit(): void {
     this.load();
+    this.loadAvisos();
+  }
+
+  loadAvisos(): void {
+    if (!this.isVendedor()) return;
+    this.api.backordersAvisos().subscribe({
+      next: (items) => this.avisos.set(items),
+      error: () => this.avisos.set([]),
+    });
+  }
+
+  marcarContactado(aviso: BackorderAviso): void {
+    this.api.marcarBackorderContactado(aviso.id).subscribe({
+      next: () => this.avisos.update((list) => list.filter((a) => a.id !== aviso.id)),
+      error: (err: unknown) => {
+        void this.alerts.error(
+          'Error',
+          err instanceof HttpErrorResponse && typeof err.error?.message === 'string'
+            ? err.error.message
+            : 'No se pudo marcar el aviso',
+        );
+      },
+    });
   }
 
   load(): void {

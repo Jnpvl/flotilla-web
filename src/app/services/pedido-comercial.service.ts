@@ -19,6 +19,7 @@ export type PedidoComercialBackorder = {
 };
 
 export type BackorderResumenItem = {
+  id: number;
   pedidoId: number;
   clienteNombre: string;
   codigo: string;
@@ -26,6 +27,18 @@ export type BackorderResumenItem = {
   cantidadNegada: number;
   fechaPedido: string;
   existenciaActual: number | null;
+  disponibleAt: string | null;
+  contactadoAt: string | null;
+};
+
+export type BackorderAviso = {
+  id: number;
+  pedidoId: number;
+  clienteNombre: string;
+  codigo: string;
+  nombre: string;
+  cantidadNegada: number;
+  disponibleAt: string;
 };
 
 export type BackorderResumen = {
@@ -121,6 +134,20 @@ export class PedidoComercialService {
     return this.api.get<BackorderResumen>('/pedidos-comerciales/backorders/resumen', {
       params: { dias },
     });
+  }
+
+  backordersAvisos(): Observable<BackorderAviso[]> {
+    return this.api.get<BackorderAviso[]>('/pedidos-comerciales/backorders/avisos');
+  }
+
+  marcarBackorderDisponible(id: number, disponible: boolean): Observable<void> {
+    return this.api.patch<void>(`/pedidos-comerciales/backorders/${id}/disponible`, {
+      disponible,
+    });
+  }
+
+  marcarBackorderContactado(id: number): Observable<void> {
+    return this.api.patch<void>(`/pedidos-comerciales/backorders/${id}/contactado`);
   }
 
   remove(id: number): Observable<void> {

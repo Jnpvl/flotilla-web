@@ -5,9 +5,11 @@ import { AlertService } from '../../services/alert.service';
 import { AuthService } from '../../services/auth.service';
 import {
   type BackorderResumen,
+  type BackorderResumenItem,
   PedidoComercialService,
 } from '../../services/pedido-comercial.service';
 import { type DashboardStats, RutaService } from '../../services/ruta.service';
+import { formatWallClock } from '../../utils/local-datetime';
 
 @Component({
   selector: 'app-home-page',
@@ -44,6 +46,25 @@ export class HomePage implements OnInit {
         this.backorderLoading.set(false);
       },
     });
+  }
+
+  toggleDisponible(item: BackorderResumenItem): void {
+    const disponible = !item.disponibleAt;
+    this.pedidosComerciales.marcarBackorderDisponible(item.id, disponible).subscribe({
+      next: () => this.loadBackorder(),
+      error: (err: unknown) => {
+        void this.alerts.error(
+          'Error',
+          err instanceof HttpErrorResponse && typeof err.error?.message === 'string'
+            ? err.error.message
+            : 'No se pudo actualizar el faltante',
+        );
+      },
+    });
+  }
+
+  formatMomento(value: string | null): string {
+    return value ? formatWallClock(value) : '—';
   }
 
   load(): void {
