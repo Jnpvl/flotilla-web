@@ -19,11 +19,12 @@ export type PedidoComercialBackorder = {
 };
 
 export type BackorderResumenItem = {
+  pedidoId: number;
+  clienteNombre: string;
   codigo: string;
   nombre: string;
   cantidadNegada: number;
-  pedidos: number;
-  ultimoPedido: string;
+  fechaPedido: string;
   existenciaActual: number | null;
 };
 
